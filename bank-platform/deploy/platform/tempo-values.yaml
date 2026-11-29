@@ -2,13 +2,19 @@
 # The OpenTelemetry Collector forwards OTLP spans here. The metrics-generator
 # turns spans into service-graph and RED metrics and remote-writes them to
 # Prometheus, which powers Grafana's service map.
+# Note: Grafana marks the single-binary grafana/tempo chart deprecated; it still
+# works, but plan a move to tempo-distributed (or its successor) when upgrading.
 tempo:
   reportingEnabled: false
   retention: 24h
   memBallastSizeMbs: 0
+  # 512Mi was OOM-killed while replaying the WAL after the load tests.
   resources:
-    requests: { cpu: 50m, memory: 128Mi }
-    limits: { memory: 512Mi }
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { memory: 1Gi }
+  extraEnv:
+    - name: GOMEMLIMIT
+      value: 900MiB
   metricsGenerator:
     enabled: true
     remoteWriteUrl: http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/write

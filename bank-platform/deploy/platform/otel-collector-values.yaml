@@ -39,6 +39,13 @@ config:
       limit_percentage: 80
       spike_limit_percentage: 25
     batch: {}
+    # Kubernetes probes hit every pod every few seconds; their spans carry no
+    # information and were most of Tempo's volume, so drop them here.
+    filter/probes:
+      error_mode: ignore
+      traces:
+        span:
+          - 'IsMatch(name, "^(GET /healthz|GET /readyz|grpc\\.health\\.v1\\.Health/Check)$")'
   exporters:
     otlp/tempo:
       endpoint: tempo.monitoring.svc:4317
@@ -48,7 +55,7 @@ config:
     pipelines:
       traces:
         receivers: [otlp]
-        processors: [memory_limiter, k8sattributes, batch]
+        processors: [memory_limiter, filter/probes, k8sattributes, batch]
         exporters: [otlp/tempo]
       # The chart's default metrics/logs pipelines expect a debug exporter we
       # do not ship; metrics come from Prometheus and logs from Alloy/Loki.
