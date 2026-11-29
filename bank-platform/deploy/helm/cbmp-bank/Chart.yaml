@@ -1,0 +1,14 @@
+apiVersion: v2
+name: cbmp-bank
+description: >-
+  CBMP Bank: Core Banking Microservices Platform. Next.js portal, Go API gateway
+  and 14 Go gRPC domain services, each with its own PostgreSQL database, plus
+  etcd and Mailpit. Includes autoscaling on custom metrics, Prometheus
+  monitoring, alerts and Grafana dashboards.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.30.0-0"
+keywords: [banking, microservices, grpc, dso202]
+maintainers:
+  - name: DSO202 final project group

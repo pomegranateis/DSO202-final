@@ -5,7 +5,7 @@ SERVICES := api-gateway auth-service customer-service kyc-service account-servic
 GO ?= $(shell command -v go 2>/dev/null || echo $(HOME)/sdk/go/bin/go)
 ARCH ?= $(shell docker info --format '{{.Architecture}}' 2>/dev/null | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 
-.PHONY: proto build test vet build-linux up up-fast down logs smoke clean
+.PHONY: proto build test vet build-linux build-linux-all up up-fast down logs smoke clean
 
 proto:            ## Regenerate gRPC / grpc-gateway code
 	./scripts/gen-proto.sh
@@ -19,12 +19,16 @@ test:             ## Unit tests with coverage
 vet:
 	$(GO) vet ./...
 
-build-linux:      ## Static Linux binaries for Dockerfile.prebuilt
-	@mkdir -p bin/linux
+build-linux:      ## Static Linux binaries for Dockerfile.prebuilt (host architecture)
+	@mkdir -p bin/linux/$(ARCH)
 	@for s in $(SERVICES); do \
 		echo "  building $$s ($(ARCH))"; \
-		CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) $(GO) build -trimpath -ldflags="-s -w" -o bin/linux/$$s ./services/$$s || exit 1; \
+		CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) $(GO) build -trimpath -ldflags="-s -w" -o bin/linux/$(ARCH)/$$s ./services/$$s || exit 1; \
 	done
+
+build-linux-all:  ## Static Linux binaries for amd64 and arm64 (multi-arch images)
+	@$(MAKE) --no-print-directory build-linux ARCH=amd64
+	@$(MAKE) --no-print-directory build-linux ARCH=arm64
 
 up:               ## Full stack, images built inside Docker
 	docker compose up -d --build

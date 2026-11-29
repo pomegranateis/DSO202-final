@@ -1,0 +1,78 @@
+# Grafana Alloy (grafana/alloy chart 1.16.0): ships pod logs to Loki.
+# loki.source.kubernetes tails logs through the Kubernetes API, so a single
+# Deployment covers all three nodes (no DaemonSet or hostPath mounts needed).
+controller:
+  type: deployment
+  replicas: 1
+
+alloy:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  configMap:
+    content: |
+      // Every pod in the cluster.
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          target_label  = "app"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_node_name"]
+          target_label  = "node"
+        }
+      }
+
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pods.output
+        forward_to = [loki.process.json.receiver]
+      }
+
+      // The bank services log one JSON object per line:
+      //   {"time":..., "level":"INFO", "msg":..., "service":..., "trace_id":..., "request_id":...}
+      // Promote level/service to labels (low cardinality) and keep the IDs as
+      // structured metadata so they are searchable without exploding streams.
+      loki.process "json" {
+        stage.json {
+          expressions = {
+            level      = "level",
+            service    = "service",
+            trace_id   = "trace_id",
+            request_id = "request_id",
+          }
+        }
+        stage.labels {
+          values = { level = "", service = "" }
+        }
+        stage.structured_metadata {
+          values = { trace_id = "", request_id = "" }
+        }
+        forward_to = [loki.write.default.receiver]
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+        }
+      }
+
+serviceMonitor:
+  enabled: true

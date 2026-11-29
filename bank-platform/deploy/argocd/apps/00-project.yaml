@@ -1,0 +1,45 @@
+# Every DSO202 Application belongs to this project: it limits where they may
+# deploy from (our Git fork + the pinned chart repositories) and to.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: dso202
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  description: DSO202 final project - CBMP Bank and its platform
+  sourceRepos:
+    - https://github.com/pomegranateis/DSO202-final.git
+    - https://traefik.github.io/charts
+    - https://kubernetes-sigs.github.io/metrics-server/
+    - https://grafana.github.io/helm-charts
+    - https://open-telemetry.github.io/opentelemetry-helm-charts
+    - ghcr.io/prometheus-community/charts
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: cbmp-bank }
+    - { server: https://kubernetes.default.svc, namespace: monitoring }
+    - { server: https://kubernetes.default.svc, namespace: ingress }
+    - { server: https://kubernetes.default.svc, namespace: kube-system }
+  clusterResourceWhitelist:
+    - { group: "*", kind: "*" }
+  namespaceResourceWhitelist:
+    - { group: "*", kind: "*" }
+---
+# prometheus-community publishes its charts as OCI artifacts on GHCR. Their
+# classic index.yaml is ~20 MB and times out on slow links, so Argo CD pulls
+# the OCI artifact instead. Public registry: no credentials.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-prometheus-community-oci
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+stringData:
+  name: prometheus-community
+  type: helm
+  url: ghcr.io/prometheus-community/charts
+  enableOCI: "true"

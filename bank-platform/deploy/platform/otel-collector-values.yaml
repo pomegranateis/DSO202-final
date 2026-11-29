@@ -1,0 +1,56 @@
+# OpenTelemetry Collector (open-telemetry/opentelemetry-collector chart 0.183.2).
+# Every bank service exports OTLP/gRPC spans to otel-collector.monitoring:4317
+# (OTEL_EXPORTER_OTLP_ENDPOINT). The collector adds Kubernetes metadata (pod,
+# namespace, node, deployment), batches, and forwards to Tempo.
+mode: deployment
+replicaCount: 1
+fullnameOverride: otel-collector
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+presets:
+  # k8sattributes processor + the RBAC it needs.
+  kubernetesAttributes:
+    enabled: true
+
+resources:
+  requests: { cpu: 20m, memory: 64Mi }
+  limits: { memory: 256Mi }
+
+ports:
+  metrics:
+    enabled: true
+
+serviceMonitor:
+  enabled: true
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: ${env:MY_POD_IP}:4317
+        http:
+          endpoint: ${env:MY_POD_IP}:4318
+  processors:
+    memory_limiter:
+      check_interval: 5s
+      limit_percentage: 80
+      spike_limit_percentage: 25
+    batch: {}
+  exporters:
+    otlp/tempo:
+      endpoint: tempo.monitoring.svc:4317
+      tls:
+        insecure: true
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, k8sattributes, batch]
+        exporters: [otlp/tempo]
+      # The chart's default metrics/logs pipelines expect a debug exporter we
+      # do not ship; metrics come from Prometheus and logs from Alloy/Loki.
+      metrics: null
+      logs: null

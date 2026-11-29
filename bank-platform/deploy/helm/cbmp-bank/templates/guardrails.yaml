@@ -1,0 +1,86 @@
+{{- /*
+Namespace guard rails (capacity plan) and optional network isolation.
+*/ -}}
+{{- if .Values.resourceQuota.enabled }}
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: cbmp-bank-quota
+  labels:
+    {{- include "cbmp.labels" (dict "root" $ "name" "quota") | nindent 4 }}
+spec:
+  hard:
+    {{- toYaml .Values.resourceQuota.hard | nindent 4 }}
+{{- end }}
+{{- if .Values.limitRange.enabled }}
+---
+# Defaults for any container that does not declare resources (every chart
+# workload does; this catches ad-hoc `kubectl run` pods).
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: cbmp-bank-limits
+  labels:
+    {{- include "cbmp.labels" (dict "root" $ "name" "limits") | nindent 4 }}
+spec:
+  limits:
+    - type: Container
+      default: { cpu: 200m, memory: 128Mi }
+      defaultRequest: { cpu: 25m, memory: 48Mi }
+      max: { memory: 1Gi }
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+# Deny all ingress to bank pods by default...
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# ...then allow traffic between bank pods,
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+spec:
+  podSelector: {}
+  ingress:
+    - from:
+        - podSelector: {}
+---
+# from the Traefik ingress controller to the three public entry points,
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [web-portal, api-gateway, mailpit]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress
+---
+# and from Prometheus to the metrics ports.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+spec:
+  podSelector: {}
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - { port: 9090, protocol: TCP }
+        - { port: 9187, protocol: TCP }
+{{- end }}

@@ -1,0 +1,27 @@
+# Grafana Tempo (grafana/tempo chart 1.24.4, Tempo 2.9): trace storage.
+# The OpenTelemetry Collector forwards OTLP spans here. The metrics-generator
+# turns spans into service-graph and RED metrics and remote-writes them to
+# Prometheus, which powers Grafana's service map.
+tempo:
+  reportingEnabled: false
+  retention: 24h
+  memBallastSizeMbs: 0
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/write
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
+          - span-metrics
+
+persistence:
+  enabled: true
+  size: 5Gi
+
+serviceMonitor:
+  enabled: true

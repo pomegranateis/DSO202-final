@@ -1,0 +1,59 @@
+# Argo CD (argo/argo-cd chart 10.20.0, Argo CD v3.6). Installed once by hand
+# (see deploy/README.md, "Bootstrap"); everything after that is GitOps.
+global:
+  domain: argocd.localtest.me
+
+configs:
+  params:
+    # TLS ends at the Traefik ingress; the UI is served over plain HTTP inside.
+    server.insecure: true
+  cm:
+    timeout.reconciliation: 60s
+    # Argo CD dropped the built-in health check for Application objects. The
+    # app-of-apps relies on it: sync waves wait until each child app is Healthy
+    # before the next wave (platform -> observability -> bank app) starts.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil and obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+      return hs
+
+# Single-user lab cluster: no SSO and no notification controller.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+repoServer:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+applicationSet:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+redis:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }

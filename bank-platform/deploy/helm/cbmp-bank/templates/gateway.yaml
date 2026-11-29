@@ -1,0 +1,86 @@
+{{- $g := .Values.gateway }}
+{{- $ctx := dict "root" $ "name" "api-gateway" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  labels:
+    {{- include "cbmp.labels" $ctx | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  {{- if not $g.autoscaling.enabled }}
+  replicas: {{ $g.replicas | default 1 }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      {{- include "cbmp.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cbmp.labels" $ctx | nindent 8 }}
+        app.kubernetes.io/component: gateway
+      annotations:
+        checksum/config: {{ toJson $g.env | sha256sum | trunc 16 }}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "cbmp.podSecurity" (dict) | nindent 8 }}
+      {{- include "cbmp.spread" $ctx | nindent 6 }}
+      containers:
+        - name: api-gateway
+          image: {{ include "cbmp.image" $ctx }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: metrics, containerPort: 9090 }
+          env:
+            {{- include "cbmp.commonEnv" . | nindent 12 }}
+            - name: HTTP_PORT
+              value: "8080"
+            - name: CORS_ORIGINS
+              value: "http://bank.{{ .Values.global.domain }}"
+            {{- range $k, $v := $g.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          # /readyz needs auth-service's JWKS, so a gateway without a key source
+          # takes no traffic.
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            {{- toYaml $g.resources | nindent 12 }}
+          securityContext:
+            {{- include "cbmp.containerSecurity" . | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  labels:
+    {{- include "cbmp.labels" $ctx | nindent 4 }}
+    cbmp.io/scrape: "true"
+spec:
+  selector:
+    {{- include "cbmp.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+    - { name: metrics, port: 9090, targetPort: metrics }
+{{- if $g.autoscaling.enabled }}
+---
+{{ include "cbmp.hpa" (dict "root" $ "name" "api-gateway" "hpa" $g.autoscaling) }}
+{{- if .Values.podDisruptionBudgets.enabled }}
+---
+{{ include "cbmp.pdb" $ctx }}
+{{- end }}
+{{- end }}

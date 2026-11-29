@@ -1,7 +1,10 @@
-# Fast local image from a binary built on the host (make build-linux).
+# Fast local image from binaries built on the host (make build-linux / build-linux-all).
+# BuildKit sets TARGETARCH per --platform, so one command builds both architectures:
+#   docker buildx build --platform linux/amd64,linux/arm64 -f deploy/docker/Dockerfile.prebuilt --build-arg SERVICE=ledger-service .
 FROM gcr.io/distroless/static-debian12:nonroot
 ARG SERVICE
-COPY bin/linux/${SERVICE} /app
+ARG TARGETARCH
+COPY bin/linux/${TARGETARCH}/${SERVICE} /app
 USER nonroot:nonroot
 EXPOSE 8080 50051 9090
 ENTRYPOINT ["/app"]

@@ -1,0 +1,228 @@
+# CBMP Bank: default values. Deployed by Argo CD from
+# deploy/argocd/apps/cbmp-bank.yaml, or by hand:
+#   helm upgrade --install cbmp-bank deploy/helm/cbmp-bank -n cbmp-bank --create-namespace
+
+global:
+  # Multi-arch images (linux/amd64 + linux/arm64) built by scripts/push-images.sh
+  # or the GitHub Actions workflow. CI rewrites imageTag on every main commit.
+  imageRegistry: docker.io/pomegranatei
+  imageTag: "1.0.0"
+  imagePullPolicy: IfNotPresent
+  # APP_ENV. "dev" shows OTP codes in API responses so the demo needs no real
+  # inbox (they also arrive in Mailpit). Set "prod" to hide them.
+  appEnv: dev
+  logLevel: info
+  # Hostnames: <portal|api|mail>.<domain>. *.localtest.me resolves to 127.0.0.1.
+  domain: localtest.me
+
+# OTLP/gRPC endpoint of the OpenTelemetry Collector (host:port, no scheme).
+otel:
+  endpoint: otel-collector.monitoring.svc:4317
+
+# ---------------------------------------------------------------------------
+# Defaults merged into every domain service below.
+# ---------------------------------------------------------------------------
+serviceDefaults:
+  replicas: 1
+  dbMaxOpenConns: 5
+  resources:
+    requests: { cpu: 25m, memory: 48Mi }
+    limits: { cpu: 500m, memory: 128Mi }
+  autoscaling:
+    enabled: false
+  env: {}
+
+# The 14 gRPC domain services. `db` is the database/role prefix: each service
+# gets <db>_db owned by <db>_svc, and a Secret <service>-db holding only its own
+# DATABASE_URL (design doc: per-service data isolation and credentials).
+#
+# Autoscaling: services on the money path scale on gRPC requests per second
+# per pod (a custom metric from prometheus-adapter) and on CPU, whichever asks
+# for more replicas. minReplicas 2 keeps them available while a node drains.
+services:
+  auth-service:
+    db: auth
+    env:
+      SEED_DEMO_USERS: "true"
+      DEV_EXPOSE_OTP: "true"
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      metric: grpc_server_requests_per_second
+      targetAverageValue: "5"
+      cpuUtilization: 70
+  customer-service:
+    db: customer
+  kyc-service:
+    db: kyc
+  account-service:
+    db: account
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      metric: grpc_server_requests_per_second
+      targetAverageValue: "5"
+      cpuUtilization: 70
+  ledger-service:
+    db: ledger
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      metric: grpc_server_requests_per_second
+      targetAverageValue: "5"
+      cpuUtilization: 70
+  transaction-service:
+    db: transaction
+  transfer-service:
+    db: transfer
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 5
+      metric: grpc_server_requests_per_second
+      targetAverageValue: "3"
+      cpuUtilization: 70
+  payment-service:
+    db: payment
+  card-service:
+    db: card
+    secretEnv:
+      # Lab value only. A real deployment would use Sealed Secrets or the
+      # External Secrets Operator instead of a value in Git.
+      CARD_PAN_PEPPER: dso202-card-pan-pepper-change-me
+  loan-service:
+    db: loan
+  fraud-service:
+    db: fraud
+  audit-service:
+    db: audit
+  notification-service:
+    db: notification
+    env:
+      SMTP_ADDR: mailpit:1025
+  statement-service:
+    db: statement
+
+# ---------------------------------------------------------------------------
+# API gateway (REST -> gRPC, JWT validation, RBAC, rate limits)
+# ---------------------------------------------------------------------------
+gateway:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 1, memory: 128Mi }
+  env:
+    RATE_LIMIT_RPS: "30"
+    AUTH_RATE_PER_MIN: "60"
+    TRUST_PROXY: "true"
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    # HTTP requests per second per gateway pod (prometheus-adapter).
+    metric: bank_gateway_requests_per_second
+    targetAverageValue: "10"
+    cpuUtilization: 70
+
+# ---------------------------------------------------------------------------
+# Web portal (Next.js backend-for-frontend)
+# ---------------------------------------------------------------------------
+webPortal:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 1, memory: 256Mi }
+
+# How fast autoscalers react. Short windows make the demo visible in a few
+# minutes; production would scale down more slowly (300s+).
+autoscalingBehavior:
+  scaleUp:
+    stabilizationWindowSeconds: 0
+    policies:
+      - { type: Pods, value: 2, periodSeconds: 15 }
+  scaleDown:
+    stabilizationWindowSeconds: 60
+    policies:
+      - { type: Percent, value: 50, periodSeconds: 30 }
+
+# ---------------------------------------------------------------------------
+# Stateful services (design doc "Option A": inside the cluster)
+# ---------------------------------------------------------------------------
+postgres:
+  image: postgres:17-alpine
+  storage: 2Gi
+  storageClassName: standard
+  # Lab credentials. One login role + database per service is created from
+  # `services` on first start (initdb).
+  superuserPassword: postgres-dso202
+  maxConnections: 300
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  exporter:
+    enabled: true
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 64Mi }
+
+etcd:
+  image: quay.io/coreos/etcd:v3.5.21
+  storage: 1Gi
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+mailpit:
+  image: axllent/mailpit:v1.27
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+# ---------------------------------------------------------------------------
+# Platform integration
+# ---------------------------------------------------------------------------
+ingress:
+  enabled: true
+  className: traefik
+
+# Schema migrations as Jobs (MIGRATE_ONLY=true) before the services roll out.
+# Under Argo CD they are Sync hooks between the database (wave 0) and the
+# services (wave 2).
+migrations:
+  enabled: true
+
+# statement-service run-monthly: last month's statements on the 1st, 02:00.
+statementsCronJob:
+  enabled: true
+  schedule: "0 2 1 * *"
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+  prometheusRules:
+    enabled: true
+  dashboards:
+    enabled: true
+    folder: CBMP Bank
+
+podDisruptionBudgets:
+  enabled: true
+
+# Namespace guard rails (capacity plan): totals the namespace may request.
+resourceQuota:
+  enabled: true
+  hard:
+    requests.cpu: "3"
+    requests.memory: 3Gi
+    limits.memory: 10Gi
+    pods: "60"
+    persistentvolumeclaims: "4"
+limitRange:
+  enabled: true
+
+networkPolicy:
+  enabled: false

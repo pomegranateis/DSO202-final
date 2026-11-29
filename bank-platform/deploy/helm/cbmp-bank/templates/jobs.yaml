@@ -1,0 +1,102 @@
+{{- /*
+Schema migrations: one Job per service runs GORM AutoMigrate and exits
+(MIGRATE_ONLY=true). Under Argo CD these are Sync hooks in wave 1: after
+Postgres (wave 0) is healthy and before the services roll out (wave 2), so a
+schema change is applied once, before any new pod serves traffic.
+*/ -}}
+{{- if .Values.migrations.enabled }}
+{{- range $name, $cfg := .Values.services }}
+{{- $s := mergeOverwrite (deepCopy $.Values.serviceDefaults) $cfg }}
+{{- $ctx := dict "root" $ "name" (printf "%s-migrate" $name) }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-migrate
+  labels:
+    {{- include "cbmp.labels" $ctx | nindent 4 }}
+    app.kubernetes.io/component: migration
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "cbmp.labels" $ctx | nindent 8 }}
+        app.kubernetes.io/component: migration
+    spec:
+      restartPolicy: OnFailure
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "cbmp.podSecurity" (dict) | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "cbmp.image" (dict "root" $ "name" $name) }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          env:
+            - name: MIGRATE_ONLY
+              value: "true"
+            - name: APP_ENV
+              value: {{ $.Values.global.appEnv | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ $name }}-db
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            {{- include "cbmp.containerSecurity" $ | nindent 12 }}
+{{- end }}
+{{- end }}
+{{- if .Values.statementsCronJob.enabled }}
+{{- $ctx := dict "root" $ "name" "statement-run-monthly" }}
+---
+# Monthly statements for every account, reconciled against the ledger.
+# Trigger by hand: kubectl -n cbmp-bank create job --from=cronjob/statement-run-monthly now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: statement-run-monthly
+  labels:
+    {{- include "cbmp.labels" $ctx | nindent 4 }}
+spec:
+  schedule: {{ .Values.statementsCronJob.schedule | quote }}
+  timeZone: Asia/Thimphu
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "cbmp.labels" $ctx | nindent 12 }}
+            app.kubernetes.io/component: batch
+        spec:
+          restartPolicy: OnFailure
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            {{- include "cbmp.podSecurity" (dict) | nindent 12 }}
+          containers:
+            - name: run-monthly
+              image: {{ include "cbmp.image" (dict "root" $ "name" "statement-service") }}
+              imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+              args: [run-monthly]
+              env:
+                {{- include "cbmp.commonEnv" . | nindent 16 }}
+              envFrom:
+                - secretRef:
+                    name: statement-service-db
+              resources:
+                requests: { cpu: 25m, memory: 48Mi }
+                limits: { memory: 256Mi }
+              securityContext:
+                {{- include "cbmp.containerSecurity" . | nindent 16 }}
+{{- end }}

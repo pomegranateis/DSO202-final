@@ -1,0 +1,38 @@
+# Traefik ingress controller (traefik/traefik chart 43.0.0, Traefik v3.8).
+# ingress-nginx was retired by Kubernetes SIG Network in March 2026, so Traefik
+# serves the standard Ingress objects instead.
+#
+# kind exposes no LoadBalancer, so Traefik listens on fixed NodePorts. The kind
+# cluster maps host ports 80/30080 -> 30080 and 443 -> 30443 (deploy/kind).
+deployment:
+  replicas: 1
+
+service:
+  spec:
+    type: NodePort
+
+ports:
+  web:
+    nodePort: 30080
+  websecure:
+    nodePort: 30443
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+
+# JSON access logs go to Loki through Alloy.
+accessLog:
+  enabled: true
+  format: json
+
+metrics:
+  prometheus:
+    service:
+      enabled: true
+    serviceMonitor:
+      enabled: true
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }

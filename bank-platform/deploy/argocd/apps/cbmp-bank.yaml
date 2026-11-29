@@ -1,0 +1,37 @@
+# The bank itself: our own Helm chart, straight from Git. CI updates
+# global.imageTag in deploy/helm/cbmp-bank/values.yaml after pushing images;
+# Argo CD notices the commit and rolls the services out.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cbmp-bank
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: dso202
+  source:
+    repoURL: https://github.com/pomegranateis/DSO202-final.git
+    targetRevision: main
+    path: bank-platform/deploy/helm/cbmp-bank
+    helm:
+      releaseName: cbmp-bank
+      valueFiles: [values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cbmp-bank
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        dso202/project: final
+        pod-security.kubernetes.io/warn: restricted
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 10
+      backoff: { duration: 15s, factor: 2, maxDuration: 5m }

@@ -1,0 +1,39 @@
+# prometheus-adapter (chart 5.4.2): serves Prometheus queries through the
+# Kubernetes custom metrics API (custom.metrics.k8s.io), which is what the
+# HorizontalPodAutoscalers in the bank chart scale on.
+#
+# Check with:
+#   kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/cbmp-bank/pods/*/bank_gateway_requests_per_second" | jq
+prometheus:
+  url: http://kube-prometheus-stack-prometheus.monitoring.svc
+  port: 9090
+
+resources:
+  requests: { cpu: 20m, memory: 64Mi }
+  limits: { memory: 192Mi }
+
+rules:
+  default: false
+  custom:
+    # HTTP requests per second handled by each api-gateway pod.
+    - seriesQuery: 'bank_gateway_requests_total{namespace!="",pod!=""}'
+      resources:
+        overrides:
+          namespace: { resource: namespace }
+          pod: { resource: pod }
+      name:
+        matches: "^bank_gateway_requests_total$"
+        as: "bank_gateway_requests_per_second"
+      metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>}[1m])) by (<<.GroupBy>>)'
+
+    # Unary gRPC calls per second handled by each domain-service pod
+    # (health checks excluded so idle pods read zero).
+    - seriesQuery: 'grpc_server_handled_total{namespace!="",pod!=""}'
+      resources:
+        overrides:
+          namespace: { resource: namespace }
+          pod: { resource: pod }
+      name:
+        matches: "^grpc_server_handled_total$"
+        as: "grpc_server_requests_per_second"
+      metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>,grpc_type="unary",grpc_service!="grpc.health.v1.Health"}[1m])) by (<<.GroupBy>>)'

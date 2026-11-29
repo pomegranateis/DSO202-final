@@ -1,0 +1,25 @@
+{{- if .Values.ingress.enabled }}
+{{- $d := .Values.global.domain }}
+{{- range $host, $backend := dict "bank" (list "web-portal" 3000) "api" (list "api-gateway" 8080) "mail" (list "mailpit" 8025) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ index $backend 0 }}
+  labels:
+    {{- include "cbmp.labels" (dict "root" $ "name" (index $backend 0)) | nindent 4 }}
+spec:
+  ingressClassName: {{ $.Values.ingress.className }}
+  rules:
+    - host: {{ printf "%s.%s" $host $d }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ index $backend 0 }}
+                port:
+                  number: {{ index $backend 1 }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,124 @@
+{{- $e := .Values.etcd }}
+{{- $ectx := dict "root" $ "name" "etcd" }}
+# etcd: service registry (/bank/services/...) and live config
+# (/bank/config/transfer/daily_limit, /bank/config/gateway/rate_limit_rps).
+apiVersion: v1
+kind: Service
+metadata:
+  name: etcd
+  labels:
+    {{- include "cbmp.labels" $ectx | nindent 4 }}
+spec:
+  selector:
+    {{- include "cbmp.selectorLabels" $ectx | nindent 4 }}
+  ports:
+    - { name: client, port: 2379, targetPort: client }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: etcd
+  labels:
+    {{- include "cbmp.labels" $ectx | nindent 4 }}
+    app.kubernetes.io/component: registry
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  serviceName: etcd
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cbmp.selectorLabels" $ectx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cbmp.labels" $ectx | nindent 8 }}
+        app.kubernetes.io/component: registry
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: etcd
+          image: {{ $e.image }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - etcd
+            - --name=etcd0
+            - --data-dir=/etcd-data
+            - --listen-client-urls=http://0.0.0.0:2379
+            - --advertise-client-urls=http://etcd:2379
+            - --listen-metrics-urls=http://0.0.0.0:2381
+          ports:
+            - { name: client, containerPort: 2379 }
+            - { name: metrics, containerPort: 2381 }
+          readinessProbe:
+            httpGet: { path: /health, port: metrics }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /livez, port: metrics }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            {{- toYaml $e.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /etcd-data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: {{ .Values.postgres.storageClassName }}
+        resources:
+          requests:
+            storage: {{ $e.storage }}
+---
+{{- $m := .Values.mailpit }}
+{{- $mctx := dict "root" $ "name" "mailpit" }}
+# Mailpit: catches every email (OTP codes, notifications). UI at mail.<domain>.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  labels:
+    {{- include "cbmp.labels" $mctx | nindent 4 }}
+    app.kubernetes.io/component: mail
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cbmp.selectorLabels" $mctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cbmp.labels" $mctx | nindent 8 }}
+        app.kubernetes.io/component: mail
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: mailpit
+          image: {{ $m.image }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: smtp, containerPort: 1025 }
+            - { name: http, containerPort: 8025 }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+          resources:
+            {{- toYaml $m.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  labels:
+    {{- include "cbmp.labels" $mctx | nindent 4 }}
+spec:
+  selector:
+    {{- include "cbmp.selectorLabels" $mctx | nindent 4 }}
+  ports:
+    - { name: smtp, port: 1025, targetPort: smtp }
+    - { name: http, port: 8025, targetPort: http }

@@ -1,0 +1,132 @@
+{{- $m := .Values.monitoring }}
+{{- if $m.serviceMonitor.enabled }}
+# Scrapes /metrics on every bank Service labelled cbmp.io/scrape=true
+# (14 domain services, the gateway and the Postgres exporter).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cbmp-bank
+  labels:
+    {{- include "cbmp.labels" (dict "root" $ "name" "cbmp-bank") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: cbmp-bank
+      cbmp.io/scrape: "true"
+  endpoints:
+    - port: metrics
+      interval: {{ $m.serviceMonitor.interval }}
+      scrapeTimeout: 10s
+{{- end }}
+{{- if $m.prometheusRules.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cbmp-bank
+  labels:
+    {{- include "cbmp.labels" (dict "root" $ "name" "cbmp-bank") | nindent 4 }}
+spec:
+  groups:
+    - name: cbmp-bank.recording
+      interval: 30s
+      rules:
+        - record: cbmp:grpc_requests:rate1m
+          expr: sum by (namespace, service) (rate(grpc_server_handled_total{namespace="{{ .Release.Namespace }}",grpc_type="unary",grpc_service!="grpc.health.v1.Health"}[1m]))
+        - record: cbmp:grpc_errors:ratio5m
+          expr: |
+            sum by (namespace, service) (rate(grpc_server_handled_total{namespace="{{ .Release.Namespace }}",grpc_code=~"Internal|Unavailable|DeadlineExceeded|Unknown|DataLoss"}[5m]))
+              /
+            clamp_min(sum by (namespace, service) (rate(grpc_server_handled_total{namespace="{{ .Release.Namespace }}",grpc_service!="grpc.health.v1.Health"}[5m])), 1e-9)
+        - record: cbmp:grpc_latency:p95_5m
+          expr: histogram_quantile(0.95, sum by (namespace, service, le) (rate(grpc_server_handling_seconds_bucket{namespace="{{ .Release.Namespace }}",grpc_service!="grpc.health.v1.Health"}[5m])))
+        - record: cbmp:gateway_requests:rate1m
+          expr: sum by (namespace, code) (rate(bank_gateway_requests_total{namespace="{{ .Release.Namespace }}"}[1m]))
+        - record: cbmp:gateway_latency:p95_5m
+          expr: histogram_quantile(0.95, sum by (namespace, le) (rate(bank_gateway_request_duration_seconds_bucket{namespace="{{ .Release.Namespace }}"}[5m])))
+
+    - name: cbmp-bank.alerts
+      rules:
+        - alert: CbmpServiceDown
+          expr: up{namespace="{{ .Release.Namespace }}",service=~".*-service|api-gateway|postgres"} == 0
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ "{{ $labels.service }}" }} pod {{ "{{ $labels.pod }}" }} is not answering scrapes"
+            description: Prometheus could not scrape the pod for one minute; it is down or not ready.
+        - alert: CbmpHighGrpcErrorRate
+          expr: cbmp:grpc_errors:ratio5m > 0.05
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ "{{ $labels.service }}" }}: {{ "{{ $value | humanizePercentage }}" }} of gRPC calls fail with server errors"
+        - alert: CbmpGatewayHighLatency
+          expr: cbmp:gateway_latency:p95_5m > 1
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Gateway p95 latency is {{ "{{ $value | humanizeDuration }}" }} (target < 1s)"
+        - alert: CbmpGateway5xx
+          expr: |
+            sum(rate(bank_gateway_requests_total{namespace="{{ .Release.Namespace }}",code=~"5.."}[5m]))
+              / clamp_min(sum(rate(bank_gateway_requests_total{namespace="{{ .Release.Namespace }}"}[5m])), 1e-9) > 0.02
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ "{{ $value | humanizePercentage }}" }} of gateway responses are 5xx"
+        - alert: CbmpTransferFailuresSpike
+          expr: sum(rate(bank_transfers_total{namespace="{{ .Release.Namespace }}",status="FAILED"}[5m])) * 300 > 10
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: More than 10 transfers failed in the last 5 minutes
+        - alert: CbmpFraudHoldsBacklog
+          expr: sum(increase(bank_fraud_decisions_total{namespace="{{ .Release.Namespace }}",decision="REVIEW"}[1h])) > 20
+          labels: { severity: info }
+          annotations:
+            summary: Over 20 transfers were held for fraud review in the last hour
+        - alert: CbmpAutoscalerAtMax
+          expr: |
+            kube_horizontalpodautoscaler_status_current_replicas{namespace="{{ .Release.Namespace }}"}
+              >= kube_horizontalpodautoscaler_spec_max_replicas{namespace="{{ .Release.Namespace }}"}
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "HPA {{ "{{ $labels.horizontalpodautoscaler }}" }} has been at maxReplicas for 10 minutes; capacity plan needs a higher ceiling"
+        - alert: CbmpPodRestartLoop
+          expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}"}[15m]) > 3
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ "{{ $labels.pod }}" }} restarted more than 3 times in 15 minutes"
+        - alert: CbmpPostgresConnectionsHigh
+          expr: sum(pg_stat_database_numbackends{namespace="{{ .Release.Namespace }}"}) / max(pg_settings_max_connections{namespace="{{ .Release.Namespace }}"}) > 0.8
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Postgres is using {{ "{{ $value | humanizePercentage }}" }} of max_connections"
+        - alert: CbmpQuotaNearlyUsed
+          expr: |
+            kube_resourcequota{namespace="{{ .Release.Namespace }}",type="used"}
+              / ignoring(type) kube_resourcequota{namespace="{{ .Release.Namespace }}",type="hard"} > 0.9
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Namespace quota {{ "{{ $labels.resource }}" }} is over 90% used"
+{{- end }}
+{{- if $m.dashboards.enabled }}
+{{- range $path, $_ := .Files.Glob "dashboards/*.json" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-{{ base $path | trimSuffix ".json" }}
+  labels:
+    {{- include "cbmp.labels" (dict "root" $ "name" "dashboards") | nindent 4 }}
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: {{ $m.dashboards.folder | quote }}
+data:
+  {{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+{{- end }}
