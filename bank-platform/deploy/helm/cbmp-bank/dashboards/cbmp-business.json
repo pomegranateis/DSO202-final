@@ -32,7 +32,7 @@
    "title": "",
    "options": {
     "mode": "markdown",
-    "content": "**CBMP Bank: business overview.** Every number comes from a counter the services increment inside the same request that moves money, so this view matches the ledger. Amounts are in Ngultrum (1 Nu. = 100 chhertrum). The time picker sets the window for the stat tiles."
+    "content": "**CBMP Bank: business overview.** Every number comes from a counter the services increment inside the same request that moves money, so this view matches the ledger. Amounts are in Ngultrum (1 Nu. = 100 chhertrum). Tiles are running totals since the pods started; graphs follow the time picker."
    },
    "id": 1,
    "gridPos": {
@@ -44,7 +44,7 @@
   },
   {
    "type": "row",
-   "title": "Today at a glance (selected time range)",
+   "title": "Totals since the service pods started",
    "id": 2,
    "collapsed": false,
    "gridPos": {
@@ -70,7 +70,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(bank_transfers_total{namespace=\"$namespace\",status=\"COMPLETED\"}[$__range]))",
+     "expr": "sum(bank_transfers_total{namespace=\"$namespace\",status=\"COMPLETED\"}) or vector(0)",
      "legendFormat": "",
      "range": true
     }
@@ -127,7 +127,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(bank_transfer_value_chhertrum_total{namespace=\"$namespace\"}[$__range])) / 100",
+     "expr": "sum(bank_transfer_value_chhertrum_total{namespace=\"$namespace\"}) / 100",
      "legendFormat": "",
      "range": true
     }
@@ -184,7 +184,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(bank_ledger_value_posted_chhertrum_total{namespace=\"$namespace\"}[$__range])) / 100",
+     "expr": "sum(bank_ledger_value_posted_chhertrum_total{namespace=\"$namespace\"}) / 100 or vector(0)",
      "legendFormat": "",
      "range": true
     }
@@ -241,7 +241,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(bank_fraud_decisions_total{namespace=\"$namespace\",decision=\"REVIEW\"}[$__range]))",
+     "expr": "sum(bank_fraud_decisions_total{namespace=\"$namespace\",decision=\"REVIEW\"}) or vector(0)",
      "legendFormat": "",
      "range": true
     }
@@ -306,7 +306,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(increase(bank_transfers_total{namespace=\"$namespace\",status=~\"FAILED|REJECTED\"}[$__range]))",
+     "expr": "sum(bank_transfers_total{namespace=\"$namespace\",status=~\"FAILED|REJECTED\"}) or vector(0)",
      "legendFormat": "",
      "range": true
     }
@@ -371,7 +371,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "1 - (sum(increase(bank_gateway_requests_total{namespace=\"$namespace\",code=~\"5..\"}[$__range])) / clamp_min(sum(increase(bank_gateway_requests_total{namespace=\"$namespace\"}[$__range])), 1))",
+     "expr": "1 - ((sum(increase(bank_gateway_requests_total{namespace=\"$namespace\",code=~\"5..\"}[$__range])) or vector(0)) / clamp_min(sum(increase(bank_gateway_requests_total{namespace=\"$namespace\"}[$__range])), 1))",
      "legendFormat": "",
      "range": true
     }
@@ -865,7 +865,7 @@
   },
   {
    "type": "piechart",
-   "title": "Loan events (range)",
+   "title": "Loan events (total)",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -878,7 +878,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (event) (increase(bank_loans_total{namespace=\"$namespace\"}[$__range]))",
+     "expr": "sum by (event) (bank_loans_total{namespace=\"$namespace\"})",
      "legendFormat": "{{event}}",
      "range": false,
      "instant": true
@@ -917,7 +917,7 @@
   },
   {
    "type": "piechart",
-   "title": "Sign-in outcomes (range)",
+   "title": "Sign-in outcomes (total)",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -930,7 +930,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (outcome) (increase(bank_auth_logins_total{namespace=\"$namespace\"}[$__range]))",
+     "expr": "sum by (outcome) (bank_auth_logins_total{namespace=\"$namespace\"})",
      "legendFormat": "{{outcome}}",
      "range": false,
      "instant": true

@@ -141,7 +141,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(rate(bank_gateway_requests_total{namespace=\"$namespace\",code=~\"5..\"}[$__rate_interval])) / clamp_min(sum(rate(bank_gateway_requests_total{namespace=\"$namespace\"}[$__rate_interval])), 1e-9)",
+     "expr": "(sum(rate(bank_gateway_requests_total{namespace=\"$namespace\",code=~\"5..\"}[$__rate_interval])) or vector(0)) / clamp_min(sum(rate(bank_gateway_requests_total{namespace=\"$namespace\"}[$__rate_interval])), 1e-9)",
      "legendFormat": "",
      "range": true
     }
@@ -731,9 +731,16 @@
    },
    "options": {
     "legend": {
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": true
+     "displayMode": "table",
+     "placement": "right",
+     "showLegend": true,
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ],
+     "sortBy": "Last *",
+     "sortDesc": true
     },
     "tooltip": {
      "mode": "multi",
@@ -744,7 +751,7 @@
    "gridPos": {
     "x": 0,
     "y": 23,
-    "w": 12,
+    "w": 24,
     "h": 9
    }
   },
@@ -780,7 +787,8 @@
       "gradientMode": "opacity",
       "stacking": {
        "mode": "none"
-      }
+      },
+      "axisSoftMax": 0.05
      },
      "min": 0
     },
@@ -788,9 +796,16 @@
    },
    "options": {
     "legend": {
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": true
+     "displayMode": "table",
+     "placement": "right",
+     "showLegend": true,
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ],
+     "sortBy": "Last *",
+     "sortDesc": true
     },
     "tooltip": {
      "mode": "multi",
@@ -799,8 +814,8 @@
    },
    "id": 14,
    "gridPos": {
-    "x": 12,
-    "y": 23,
+    "x": 0,
+    "y": 32,
     "w": 12,
     "h": 9
    }
@@ -844,9 +859,16 @@
    },
    "options": {
     "legend": {
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": true
+     "displayMode": "table",
+     "placement": "right",
+     "showLegend": true,
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ],
+     "sortBy": "Last *",
+     "sortDesc": true
     },
     "tooltip": {
      "mode": "multi",
@@ -855,7 +877,7 @@
    },
    "id": 15,
    "gridPos": {
-    "x": 0,
+    "x": 12,
     "y": 32,
     "w": 12,
     "h": 9
@@ -911,8 +933,8 @@
    },
    "id": 16,
    "gridPos": {
-    "x": 12,
-    "y": 32,
+    "x": 0,
+    "y": 41,
     "w": 12,
     "h": 9
    }
@@ -983,7 +1005,7 @@
    "id": 17,
    "gridPos": {
     "x": 0,
-    "y": 41,
+    "y": 50,
     "w": 24,
     "h": 10
    }

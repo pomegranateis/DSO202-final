@@ -240,8 +240,8 @@
   },
   {
    "type": "stat",
-   "title": "Pods not ready",
-   "description": "",
+   "title": "Pods pending / failed",
+   "description": "Completed Job pods are not counted.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -253,7 +253,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(kube_pod_status_ready{condition=\"false\"}) or vector(0)",
+     "expr": "sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"}) or vector(0)",
      "legendFormat": "",
      "range": true
     }
@@ -461,8 +461,8 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=~\"$node\"}[$__rate_interval]))",
-     "legendFormat": "{{instance}}",
+     "expr": "1 - avg by (node) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]) * on (pod) group_left (node) max by (pod, node) (kube_pod_info{pod=~\".*node-exporter.*\",node=~\"$node\"}))",
+     "legendFormat": "{{node}}",
      "range": true
     }
    ],
@@ -506,7 +506,7 @@
   {
    "type": "timeseries",
    "title": "Memory utilisation by node",
-   "description": "",
+   "description": "kind nodes are containers sharing the host's memory, so the lines overlap.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -518,8 +518,8 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "1 - node_memory_MemAvailable_bytes{instance=~\"$node\"} / node_memory_MemTotal_bytes{instance=~\"$node\"}",
-     "legendFormat": "{{instance}}",
+     "expr": "max by (node) ((1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on (pod) group_left (node) max by (pod, node) (kube_pod_info{pod=~\".*node-exporter.*\",node=~\"$node\"}))",
+     "legendFormat": "{{node}}",
      "range": true
     }
    ],
@@ -632,8 +632,8 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum by (instance) (rate(node_network_receive_bytes_total{instance=~\"$node\",device!~\"lo|veth.*\"}[$__rate_interval]))",
-     "legendFormat": "{{instance}}",
+     "expr": "sum by (node) (rate(node_network_receive_bytes_total{device!~\"lo|veth.*\"}[$__rate_interval]) * on (pod) group_left (node) max by (pod, node) (kube_pod_info{pod=~\".*node-exporter.*\",node=~\"$node\"}))",
+     "legendFormat": "{{node}}",
      "range": true
     }
    ],
@@ -688,8 +688,8 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "1 - node_filesystem_avail_bytes{instance=~\"$node\",mountpoint=\"/\"} / node_filesystem_size_bytes{instance=~\"$node\",mountpoint=\"/\"}",
-     "legendFormat": "{{instance}}",
+     "expr": "max by (node) ((1 - node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}) * on (pod) group_left (node) max by (pod, node) (kube_pod_info{pod=~\".*node-exporter.*\",node=~\"$node\"}))",
+     "legendFormat": "{{node}}",
      "range": true
     }
    ],
@@ -1149,9 +1149,16 @@
    },
    "options": {
     "legend": {
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": true
+     "displayMode": "table",
+     "placement": "right",
+     "showLegend": true,
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ],
+     "sortBy": "Last *",
+     "sortDesc": true
     },
     "tooltip": {
      "mode": "multi",
@@ -1162,7 +1169,7 @@
    "gridPos": {
     "x": 8,
     "y": 40,
-    "w": 8,
+    "w": 16,
     "h": 10
    }
   },
@@ -1205,9 +1212,16 @@
    },
    "options": {
     "legend": {
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": true
+     "displayMode": "table",
+     "placement": "right",
+     "showLegend": true,
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ],
+     "sortBy": "Last *",
+     "sortDesc": true
     },
     "tooltip": {
      "mode": "multi",
@@ -1216,9 +1230,9 @@
    },
    "id": 23,
    "gridPos": {
-    "x": 16,
-    "y": 40,
-    "w": 8,
+    "x": 0,
+    "y": 50,
+    "w": 16,
     "h": 10
    }
   },
@@ -1274,16 +1288,16 @@
    },
    "id": 24,
    "gridPos": {
-    "x": 0,
+    "x": 16,
     "y": 50,
     "w": 8,
     "h": 10
    }
   },
   {
-   "type": "timeseries",
-   "title": "Persistent volume usage",
-   "description": "",
+   "type": "bargauge",
+   "title": "Persistent volume claims (size)",
+   "description": "kind's local-path volumes do not report usage, so requested sizes are shown.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -1295,44 +1309,45 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes",
+     "expr": "sum by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes)",
      "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
-     "range": true
+     "range": false,
+     "instant": true
     }
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "percentunit",
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 2,
-      "fillOpacity": 12,
-      "showPoints": "never",
-      "spanNulls": true,
-      "gradientMode": "opacity",
-      "stacking": {
-       "mode": "none"
-      }
+     "unit": "bytes",
+     "min": 0,
+     "color": {
+      "mode": "continuous-BlYlRd"
      },
-     "min": 0
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
     },
     "overrides": []
    },
    "options": {
-    "legend": {
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": true
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
     }
    },
    "id": 25,
    "gridPos": {
-    "x": 8,
-    "y": 50,
+    "x": 0,
+    "y": 60,
     "w": 8,
     "h": 5
    }

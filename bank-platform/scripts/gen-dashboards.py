@@ -78,18 +78,24 @@ def targets(ds, *queries):
     return out
 
 
-def ts(title, *queries, unit="short", ds=PROM, stack=False, desc="", minimum=None, bars=False):
+def ts(title, *queries, unit="short", ds=PROM, stack=False, desc="", minimum=None, bars=False,
+       legend_table=False, soft_max=None):
     defaults = {"unit": unit, "custom": {
         "drawStyle": "bars" if bars else "line", "lineWidth": 2, "fillOpacity": 60 if bars else 12,
         "showPoints": "never", "spanNulls": True, "gradientMode": "opacity",
         "stacking": {"mode": "normal" if stack else "none"}}}
     if minimum is not None:
         defaults["min"] = minimum
+    if soft_max is not None:
+        defaults["custom"]["axisSoftMax"] = soft_max
+    legend = {"displayMode": "list", "placement": "bottom", "showLegend": True}
+    if legend_table:
+        legend = {"displayMode": "table", "placement": "right", "showLegend": True,
+                  "calcs": ["mean", "max", "lastNotNull"], "sortBy": "Last *", "sortDesc": True}
     return {"type": "timeseries", "title": title, "description": desc, "datasource": ds,
             "targets": targets(ds, *queries),
             "fieldConfig": {"defaults": defaults, "overrides": []},
-            "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
-                        "tooltip": {"mode": "multi", "sort": "desc"}}}
+            "options": {"legend": legend, "tooltip": {"mode": "multi", "sort": "desc"}}}
 
 
 def stat(title, query, unit="short", desc="", thresholds=None, color_mode="value", decimals=None):
@@ -183,19 +189,19 @@ def business():
               ["business"], [var_namespace()])
     b.add(text("**CBMP Bank: business overview.** Every number comes from a counter the services increment "
                "inside the same request that moves money, so this view matches the ledger. Amounts are in "
-               "Ngultrum (1 Nu. = 100 chhertrum). The time picker sets the window for the stat tiles."), 24, 3)
-    b.row("Today at a glance (selected time range)")
-    b.add(stat("Transfers completed", f'sum(increase(bank_transfers_total{{{NS},status="COMPLETED"}}[$__range]))',
+               "Ngultrum (1 Nu. = 100 chhertrum). Tiles are running totals since the pods started; graphs follow the time picker."), 24, 3)
+    b.row("Totals since the service pods started")
+    b.add(stat("Transfers completed", f'sum(bank_transfers_total{{{NS},status="COMPLETED"}}) or vector(0)',
                decimals=0), 4, 4)
-    b.add(stat("Value transferred", f'sum(increase(bank_transfer_value_chhertrum_total{{{NS}}}[$__range])) / 100',
+    b.add(stat("Value transferred", f'sum(bank_transfer_value_chhertrum_total{{{NS}}}) / 100',
                unit="prefix:Nu. ", decimals=0), 4, 4)
-    b.add(stat("Ledger value posted", f'sum(increase(bank_ledger_value_posted_chhertrum_total{{{NS}}}[$__range])) / 100',
+    b.add(stat("Ledger value posted", f'sum(bank_ledger_value_posted_chhertrum_total{{{NS}}}) / 100 or vector(0)',
                unit="prefix:Nu. ", decimals=0), 4, 4)
-    b.add(stat("Held for fraud review", f'sum(increase(bank_fraud_decisions_total{{{NS},decision="REVIEW"}}[$__range]))',
+    b.add(stat("Held for fraud review", f'sum(bank_fraud_decisions_total{{{NS},decision="REVIEW"}}) or vector(0)',
                thresholds=[(1, "orange"), (20, "red")], decimals=0), 4, 4)
-    b.add(stat("Failed / rejected transfers", f'sum(increase(bank_transfers_total{{{NS},status=~"FAILED|REJECTED"}}[$__range]))',
+    b.add(stat("Failed / rejected transfers", f'sum(bank_transfers_total{{{NS},status=~"FAILED|REJECTED"}}) or vector(0)',
                thresholds=[(1, "orange"), (10, "red")], decimals=0), 4, 4)
-    b.add(stat("Gateway availability", f'1 - (sum(increase(bank_gateway_requests_total{{{NS},code=~"5.."}}[$__range])) '
+    b.add(stat("Gateway availability", f'1 - ((sum(increase(bank_gateway_requests_total{{{NS},code=~"5.."}}[$__range])) or vector(0)) '
                f'/ clamp_min(sum(increase(bank_gateway_requests_total{{{NS}}}[$__range])), 1))',
                unit="percentunit", decimals=2, thresholds=[(0, "red"), (0.99, "orange"), (0.999, "green")],
                desc="Share of gateway responses that were not 5xx (SLO target 99.9%)."), 4, 4)
@@ -218,8 +224,8 @@ def business():
              stack=True, bars=True), 8, 8)
     b.add(ts("Bill payments per minute", (f'sum by (status) (rate(bank_payments_total{{{NS}}}[$__rate_interval])) * 60', "{{status}}"),
              stack=True, bars=True), 8, 8)
-    b.add(piechart("Loan events (range)", f'sum by (event) (increase(bank_loans_total{{{NS}}}[$__range]))', "{{event}}"), 8, 8)
-    b.add(piechart("Sign-in outcomes (range)", f'sum by (outcome) (increase(bank_auth_logins_total{{{NS}}}[$__range]))', "{{outcome}}"), 8, 8)
+    b.add(piechart("Loan events (total)", f'sum by (event) (bank_loans_total{{{NS}}})', "{{event}}"), 8, 8)
+    b.add(piechart("Sign-in outcomes (total)", f'sum by (outcome) (bank_auth_logins_total{{{NS}}})', "{{outcome}}"), 8, 8)
     b.add(ts("Notifications delivered", (f'sum by (channel, outcome) (rate(bank_notifications_total{{{NS}}}[$__rate_interval])) * 60', "{{channel}} {{outcome}}"),
              desc="Delivered from the transactional outbox; a mail outage delays these but never blocks a payment."), 8, 8)
     b.add(ts("Audit events recorded (hash-chained log)", (f'sum by (exported_service) (rate(bank_audit_events_total{{{NS}}}[$__rate_interval])) * 60', "{{exported_service}}"),
@@ -233,7 +239,7 @@ def services():
               ["services", "red"], [var_namespace(), var_service()])
     b.row("API gateway (REST edge)")
     b.add(stat("Requests / s", f'sum(rate(bank_gateway_requests_total{{{NS}}}[$__rate_interval]))', unit="reqps", decimals=1), 4, 4)
-    b.add(stat("5xx ratio", f'sum(rate(bank_gateway_requests_total{{{NS},code=~"5.."}}[$__rate_interval])) / clamp_min(sum(rate(bank_gateway_requests_total{{{NS}}}[$__rate_interval])), 1e-9)',
+    b.add(stat("5xx ratio", f'(sum(rate(bank_gateway_requests_total{{{NS},code=~"5.."}}[$__rate_interval])) or vector(0)) / clamp_min(sum(rate(bank_gateway_requests_total{{{NS}}}[$__rate_interval])), 1e-9)',
                unit="percentunit", decimals=2, thresholds=[(0.01, "orange"), (0.05, "red")]), 4, 4)
     b.add(stat("p95 latency", f'histogram_quantile(0.95, sum by (le) (rate(bank_gateway_request_duration_seconds_bucket{{{NS}}}[$__rate_interval])))',
                unit="s", decimals=3, thresholds=[(0.5, "orange"), (1, "red")]), 4, 4)
@@ -256,15 +262,15 @@ def services():
     b.row("gRPC domain services ($service)")
     sel = f'{NS},service=~"$service",grpc_type="unary",{NOHEALTH}'
     b.add(ts("Requests / s by service", (f'sum by (service) (rate(grpc_server_handled_total{{{sel}}}[$__rate_interval]))', "{{service}}"),
-             unit="reqps", stack=True), 12, 9)
+             unit="reqps", stack=True, legend_table=True), 24, 9)
     b.add(ts("Server-error ratio by service",
              (f'sum by (service) (rate(grpc_server_handled_total{{{sel},grpc_code=~"Internal|Unavailable|DeadlineExceeded|Unknown|DataLoss"}}[$__rate_interval])) '
               f'/ clamp_min(sum by (service) (rate(grpc_server_handled_total{{{sel}}}[$__rate_interval])), 1e-9)', "{{service}}"),
-             unit="percentunit", minimum=0,
+             unit="percentunit", minimum=0, soft_max=0.05, legend_table=True,
              desc="Codes that mean the service failed. Business rejections (InvalidArgument, FailedPrecondition, NotFound...) are excluded."), 12, 9)
     b.add(ts("p95 latency by service",
              (f'histogram_quantile(0.95, sum by (service, le) (rate(grpc_server_handling_seconds_bucket{{{NS},service=~"$service",{NOHEALTH}}}[$__rate_interval])))', "{{service}}"),
-             unit="s"), 12, 9)
+             unit="s", legend_table=True), 12, 9)
     b.add(ts("Responses by gRPC code", (f'sum by (grpc_code) (rate(grpc_server_handled_total{{{sel}}}[$__rate_interval]))', "{{grpc_code}}"),
              unit="reqps", stack=True), 12, 9)
     b.add(table("Methods (last 5 minutes)", [
@@ -288,10 +294,12 @@ def autoscaling():
              (f'sum by (horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_desired_replicas{{{NS}}})', "{{horizontalpodautoscaler}} desired"),
              minimum=0), 12, 9)
     b.add(table("Autoscaler limits", [
-        (f'kube_horizontalpodautoscaler_spec_min_replicas{{{NS}}}', ""),
-        (f'kube_horizontalpodautoscaler_status_current_replicas{{{NS}}}', ""),
-        (f'kube_horizontalpodautoscaler_spec_max_replicas{{{NS}}}', ""),
-    ], rename={"Value #A": "min", "Value #B": "current", "Value #C": "max", "horizontalpodautoscaler": "HPA"}), 12, 9)
+        (f'max by (horizontalpodautoscaler) (kube_horizontalpodautoscaler_spec_min_replicas{{{NS}}})', ""),
+        (f'max by (horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_current_replicas{{{NS}}})', ""),
+        (f'max by (horizontalpodautoscaler) (kube_horizontalpodautoscaler_spec_max_replicas{{{NS}}})', ""),
+        (f'max by (horizontalpodautoscaler) (kube_horizontalpodautoscaler_spec_target_metric{{{NS},metric_target_type="average"}})', ""),
+    ], rename={"Value #A": "min", "Value #B": "current", "Value #C": "max", "Value #D": "target / pod",
+               "horizontalpodautoscaler": "HPA"}), 12, 9)
     b.add(ts("Gateway: requests/s per pod (HPA metric, target 10)",
              (f'sum by (pod) (rate(bank_gateway_requests_total{{{NS}}}[1m]))', "{{pod}}"),
              unit="reqps", minimum=0), 12, 9)
@@ -327,22 +335,26 @@ def infrastructure():
     b.add(stat("Nodes ready", 'sum(kube_node_status_condition{condition="Ready",status="true"})', decimals=0), 4, 4)
     b.add(stat("Pods running (all namespaces)", 'sum(kube_pod_status_phase{phase="Running"})', decimals=0), 4, 4)
     b.add(stat("Bank pods running", f'sum(kube_pod_status_phase{{{NS},phase="Running"}})', decimals=0), 4, 4)
-    b.add(stat("Pods not ready", 'sum(kube_pod_status_ready{condition="false"}) or vector(0)', decimals=0,
-               thresholds=[(1, "orange"), (3, "red")]), 4, 4)
+    b.add(stat("Pods pending / failed", 'sum(kube_pod_status_phase{phase=~"Pending|Failed|Unknown"}) or vector(0)', decimals=0,
+               thresholds=[(1, "orange"), (3, "red")], desc="Completed Job pods are not counted."), 4, 4)
     b.add(stat("Restarts (1h)", f'sum(increase(kube_pod_container_status_restarts_total{{{NS}}}[1h])) or vector(0)', decimals=0,
                thresholds=[(1, "orange"), (5, "red")]), 4, 4)
     b.add(stat("Firing alerts", 'count(ALERTS{alertstate="firing",severity!="none"}) or vector(0)', decimals=0,
                thresholds=[(1, "orange"), (3, "red")]), 4, 4)
     b.row("Nodes ($node)")
-    b.add(ts("CPU utilisation by node", ('1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle",instance=~"$node"}[$__rate_interval]))', "{{instance}}"),
+    # node-exporter labels series with the kind container hostname; map each
+    # series to its Kubernetes node through the node-exporter pod's kube_pod_info.
+    on_node = ' * on (pod) group_left (node) max by (pod, node) (kube_pod_info{pod=~".*node-exporter.*",node=~"$node"})'
+    b.add(ts("CPU utilisation by node", ('1 - avg by (node) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])' + on_node + ')', "{{node}}"),
              unit="percentunit", minimum=0,
              desc="kind nodes are containers on one host, so every node sees the host's CPUs."), 12, 8)
-    b.add(ts("Memory utilisation by node", ('1 - node_memory_MemAvailable_bytes{instance=~"$node"} / node_memory_MemTotal_bytes{instance=~"$node"}', "{{instance}}"),
-             unit="percentunit", minimum=0), 12, 8)
+    b.add(ts("Memory utilisation by node", ('max by (node) ((1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)' + on_node + ')', "{{node}}"),
+             unit="percentunit", minimum=0,
+             desc="kind nodes are containers sharing the host's memory, so the lines overlap."), 12, 8)
     b.add(ts("Pods per node", ('count by (node) (kube_pod_info{node=~"$node"})', "{{node}}"), minimum=0), 8, 8)
-    b.add(ts("Network received by node", ('sum by (instance) (rate(node_network_receive_bytes_total{instance=~"$node",device!~"lo|veth.*"}[$__rate_interval]))', "{{instance}}"),
+    b.add(ts("Network received by node", ('sum by (node) (rate(node_network_receive_bytes_total{device!~"lo|veth.*"}[$__rate_interval])' + on_node + ')', "{{node}}"),
              unit="Bps"), 8, 8)
-    b.add(ts("Root filesystem used", ('1 - node_filesystem_avail_bytes{instance=~"$node",mountpoint="/"} / node_filesystem_size_bytes{instance=~"$node",mountpoint="/"}', "{{instance}}"),
+    b.add(ts("Root filesystem used", ('max by (node) ((1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})' + on_node + ')', "{{node}}"),
              unit="percentunit", minimum=0), 8, 8)
     b.add(bargauge("Memory by namespace", 'sum by (namespace) (container_memory_working_set_bytes{container!="",container!="POD"})',
                    "{{namespace}}", unit="bytes"), 12, 8)
@@ -357,12 +369,13 @@ def infrastructure():
     b.add(stat("Postgres up", f'max(pg_up{{{NS}}})', decimals=0, thresholds=[(0, "red"), (1, "green")]), 4, 5)
     b.add(gauge("Connections used", f'sum(pg_stat_database_numbackends{{{NS}}}) / max(pg_settings_max_connections{{{NS}}})'), 4, 5)
     b.add(ts("Connections by database", (f'sum by (datname) (pg_stat_database_numbackends{{{NS},datname=~".+_db"}})', "{{datname}}"),
-             stack=True), 8, 10)
+             stack=True, legend_table=True), 16, 10)
     b.add(ts("Commits / s by database", (f'sum by (datname) (rate(pg_stat_database_xact_commit{{{NS},datname=~".+_db"}}[$__rate_interval]))', "{{datname}}"),
-             unit="ops", stack=True), 8, 10)
+             unit="ops", stack=True, legend_table=True), 16, 10)
     b.add(bargauge("Database size", f'sum by (datname) (pg_database_size_bytes{{{NS},datname=~".+_db"}})', "{{datname}}", unit="bytes"), 8, 10)
-    b.add(ts("Persistent volume usage", ('kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes', "{{namespace}}/{{persistentvolumeclaim}}"),
-             unit="percentunit", minimum=0), 8, 5)
+    b.add(bargauge("Persistent volume claims (size)", 'sum by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes)',
+                   "{{namespace}}/{{persistentvolumeclaim}}", unit="bytes",
+                   desc="kind's local-path volumes do not report usage, so requested sizes are shown."), 8, 5)
     return b
 
 

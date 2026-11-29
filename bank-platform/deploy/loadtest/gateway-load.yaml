@@ -41,6 +41,10 @@ spec:
             - -c=4
             - -t=6m
             - -allow-initial-errors
+            # A new TCP connection per request. Services balance connections,
+            # not requests: with keep-alive, pods added by the HPA would never
+            # receive any of the already-open connections.
+            - -keepalive=false
             - http://api-gateway:8080/v1/auth/jwks
           resources:
             requests: { cpu: 50m, memory: 32Mi }
