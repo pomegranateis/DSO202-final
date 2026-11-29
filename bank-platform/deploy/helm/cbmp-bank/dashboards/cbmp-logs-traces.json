@@ -1021,7 +1021,7 @@
   },
   {
    "type": "table",
-   "title": "Recent traces",
+   "title": "Recent API requests (traces)",
    "datasource": {
     "type": "tempo",
     "uid": "tempo"
@@ -1036,7 +1036,7 @@
      "queryType": "traceql",
      "limit": 25,
      "tableType": "traces",
-     "query": "{ resource.service.name =~ \"api-gateway|.+-service\" }"
+     "query": "{ resource.service.name = \"api-gateway\" && span:kind = server && name !~ \"GET /(healthz|readyz)\" }"
     }
    ],
    "options": {
@@ -1067,7 +1067,7 @@
      "queryType": "traceql",
      "limit": 25,
      "tableType": "traces",
-     "query": "{ resource.service.name = \"api-gateway\" && duration > 200ms }"
+     "query": "{ resource.service.name = \"api-gateway\" && duration > 200ms && name !~ \"GET /(healthz|readyz)\" }"
     }
    ],
    "options": {

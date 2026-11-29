@@ -417,13 +417,13 @@ def logs_traces():
     b.row("Traces (OpenTelemetry -> Tempo)")
     b.add({"type": "nodeGraph", "title": "Service map (from traces)", "datasource": TEMPO,
            "targets": [{"refId": "A", "datasource": TEMPO, "queryType": "serviceMap"}]}, 12, 12)
-    b.add({"type": "table", "title": "Recent traces", "datasource": TEMPO,
-           "targets": [{"refId": "A", "datasource": TEMPO, "queryType": "traceql", "limit": 25,
-                        "tableType": "traces", "query": '{ resource.service.name =~ "api-gateway|.+-service" }'}],
+    b.add({"type": "table", "title": "Recent API requests (traces)", "datasource": TEMPO,
+           "targets": [{"refId": "A", "datasource": TEMPO, "queryType": "traceql", "limit": 25, "tableType": "traces",
+                        "query": '{ resource.service.name = "api-gateway" && span:kind = server && name !~ "GET /(healthz|readyz)" }'}],
            "options": {"showHeader": True}}, 12, 12)
     b.add({"type": "table", "title": "Slowest traces (> 200 ms)", "datasource": TEMPO,
            "targets": [{"refId": "A", "datasource": TEMPO, "queryType": "traceql", "limit": 25,
-                        "tableType": "traces", "query": '{ resource.service.name = "api-gateway" && duration > 200ms }'}],
+                        "tableType": "traces", "query": '{ resource.service.name = "api-gateway" && duration > 200ms && name !~ "GET /(healthz|readyz)" }'}],
            "options": {"showHeader": True}}, 24, 9)
     return b
 
