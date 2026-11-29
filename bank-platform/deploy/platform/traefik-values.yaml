@@ -21,6 +21,16 @@ ingressClass:
   enabled: true
   isDefaultClass: true
 
+# Write 127.0.0.1 into every Ingress's status. By default Traefik copies its
+# Service's load-balancer address, which a NodePort Service does not have;
+# Argo CD then reports each Ingress as Progressing forever.
+providers:
+  kubernetesIngress:
+    publishedService:
+      enabled: false
+additionalArguments:
+  - --providers.kubernetesingress.ingressendpoint.ip=127.0.0.1
+
 # JSON access logs go to Loki through Alloy.
 accessLog:
   enabled: true
