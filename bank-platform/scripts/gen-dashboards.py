@@ -65,6 +65,20 @@ class Board:
         }
 
 
+# Same colour for the same outcome on every panel, whatever order series arrive in.
+STATUS_COLOURS = {
+    "green": ["COMPLETED", "SUCCESS", "APPROVED", "ALLOW", "posted", "success", "200", "OK", "disbursed", "closed"],
+    "red": ["FAILED", "REJECTED", "DECLINED", "BLOCK", "rejected", "bad_password", "locked", "unknown_user"],
+    "orange": ["REVIEW", "PENDING_REVIEW", "PENDING", "replayed", "mfa_challenge", "429"],
+}
+
+
+def status_overrides():
+    return [{"matcher": {"id": "byName", "options": name},
+             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": colour}}]}
+            for colour, names in STATUS_COLOURS.items() for name in names]
+
+
 def targets(ds, *queries):
     out = []
     for i, q in enumerate(queries):
@@ -94,7 +108,7 @@ def ts(title, *queries, unit="short", ds=PROM, stack=False, desc="", minimum=Non
                   "calcs": ["mean", "max", "lastNotNull"], "sortBy": "Last *", "sortDesc": True}
     return {"type": "timeseries", "title": title, "description": desc, "datasource": ds,
             "targets": targets(ds, *queries),
-            "fieldConfig": {"defaults": defaults, "overrides": []},
+            "fieldConfig": {"defaults": defaults, "overrides": status_overrides()},
             "options": {"legend": legend, "tooltip": {"mode": "multi", "sort": "desc"}}}
 
 
@@ -151,7 +165,7 @@ def piechart(title, query, legend, desc=""):
             "options": {"pieType": "donut", "legend": {"displayMode": "table", "placement": "right",
                                                       "values": ["value", "percent"], "showLegend": True},
                         "reduceOptions": {"calcs": ["lastNotNull"]}},
-            "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}}
+            "fieldConfig": {"defaults": {"unit": "short"}, "overrides": status_overrides()}}
 
 
 def text(content):
