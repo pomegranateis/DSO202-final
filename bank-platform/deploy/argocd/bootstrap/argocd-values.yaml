@@ -7,6 +7,18 @@ configs:
   params:
     # TLS ends at the Traefik ingress; the UI is served over plain HTTP inside.
     server.insecure: true
+    # Generous timeouts for a slow uplink: the default 60 s is shorter than a
+    # first clone of the repository takes here.
+    controller.repo.server.timeout.seconds: 300
+    server.repo.server.timeout.seconds: 300
+  # The GitOps repository. Shallow clones fetch only the commit being deployed
+  # instead of the whole history.
+  repositories:
+    dso202-final:
+      url: https://github.com/pomegranateis/DSO202-final.git
+      type: git
+      name: dso202-final
+      depth: "1"
   cm:
     timeout.reconciliation: 60s
     # Argo CD dropped the built-in health check for Application objects. The
@@ -44,6 +56,12 @@ controller:
     limits: { memory: 1Gi }
 
 repoServer:
+  env:
+    # git / helm commands may run this long (default 90 s).
+    - name: ARGOCD_EXEC_TIMEOUT
+      value: 5m
+    - name: ARGOCD_GIT_REQUEST_TIMEOUT
+      value: 60s
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }

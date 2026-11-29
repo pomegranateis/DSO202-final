@@ -3,3 +3,7 @@ web/node_modules/
 web/.next/
 *.tsbuildinfo
 .DS_Store
+
+# Host build outputs at the module root (e.g. a stray macOS `go build` binary)
+/api-gateway
+/*-service

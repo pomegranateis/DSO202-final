@@ -1,0 +1,51 @@
+# Load test for the autoscaling demo (not managed by Argo CD; run on demand).
+#
+#   kubectl -n cbmp-bank delete job gateway-load --ignore-not-found
+#   kubectl -n cbmp-bank apply -f deploy/loadtest/gateway-load.yaml
+#   kubectl -n cbmp-bank get hpa -w            # watch api-gateway and auth-service scale out
+#   kubectl -n cbmp-bank logs -l job-name=gateway-load --tail=30   # fortio latency summary
+#
+# Three pods (three client IPs, so the gateway's 30 req/s per-caller limit is
+# not the bottleneck) each send QPS requests per second for DURATION to
+# GET /v1/auth/jwks: a public route that goes gateway -> auth-service over gRPC.
+# 3 x 20 = 60 req/s against a target of 10 req/s per gateway pod -> 6 pods;
+# auth-service sees the same calls against a target of 5 per pod -> 4 pods.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gateway-load
+  labels:
+    app.kubernetes.io/name: gateway-load
+    app.kubernetes.io/part-of: cbmp-loadtest
+spec:
+  parallelism: 3
+  completions: 3
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway-load
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: fortio
+          image: fortio/fortio:1.69.5
+          args:
+            - load
+            - -qps=20
+            - -c=4
+            - -t=6m
+            - -allow-initial-errors
+            - http://api-gateway:8080/v1/auth/jwks
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 500m, memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
