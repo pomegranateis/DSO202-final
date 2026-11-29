@@ -77,6 +77,9 @@ metadata:
   name: {{ .name }}
   labels:
     {{- include "cbmp.labels" . | nindent 4 }}
+  annotations:
+    # After the Deployment it targets (wave 2) exists.
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
@@ -112,6 +115,9 @@ metadata:
   name: {{ .name }}
   labels:
     {{- include "cbmp.labels" . | nindent 4 }}
+  annotations:
+    # After the Deployment it targets (wave 2) exists.
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   minAvailable: 1
   selector:
