@@ -67,9 +67,13 @@ grafana:
     enabled: true
     ingressClassName: traefik
     hosts: [grafana.localtest.me]
+  # 384Mi proved too small: at the limit Grafana's Go GC ran continuously and
+  # burned ~4 cores while serving the Loki/Tempo panels.
   resources:
-    requests: { cpu: 50m, memory: 128Mi }
-    limits: { memory: 384Mi }
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  env:
+    GOMEMLIMIT: 900MiB
   sidecar:
     dashboards:
       enabled: true
