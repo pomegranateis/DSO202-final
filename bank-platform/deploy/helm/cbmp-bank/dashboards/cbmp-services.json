@@ -462,7 +462,7 @@
       "spanNulls": true,
       "gradientMode": "opacity",
       "stacking": {
-       "mode": "normal"
+       "mode": "none"
       }
      }
     },
@@ -1445,7 +1445,7 @@
       "spanNulls": true,
       "gradientMode": "opacity",
       "stacking": {
-       "mode": "normal"
+       "mode": "none"
       }
      }
     },
@@ -2719,7 +2719,7 @@
       "spanNulls": true,
       "gradientMode": "opacity",
       "stacking": {
-       "mode": "normal"
+       "mode": "none"
       }
      }
     },

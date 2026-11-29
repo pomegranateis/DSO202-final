@@ -263,7 +263,7 @@ def services():
     b.add(stat("Healthy service pods", f'count(up{{{NS},service=~".+-service"}} == 1)', decimals=0,
                desc="Domain-service pods answering Prometheus scrapes."), 4, 4)
     b.add(ts("Gateway requests by status code", (f'sum by (code) (rate(bank_gateway_requests_total{{{NS}}}[$__rate_interval]))', "{{code}}"),
-             unit="reqps", stack=True), 12, 8)
+             unit="reqps"), 12, 8)
     b.add(ts("Gateway latency (p50 / p95 / p99)",
              (f'histogram_quantile(0.50, sum by (le) (rate(bank_gateway_request_duration_seconds_bucket{{{NS}}}[$__rate_interval])))', "p50"),
              (f'histogram_quantile(0.95, sum by (le) (rate(bank_gateway_request_duration_seconds_bucket{{{NS}}}[$__rate_interval])))', "p95"),
@@ -276,7 +276,7 @@ def services():
     b.row("gRPC domain services ($service)")
     sel = f'{NS},service=~"$service",grpc_type="unary",{NOHEALTH}'
     b.add(ts("Requests / s by service", (f'sum by (service) (rate(grpc_server_handled_total{{{sel}}}[$__rate_interval]))', "{{service}}"),
-             unit="reqps", stack=True, legend_table=True), 24, 9)
+             unit="reqps", legend_table=True), 24, 9)
     b.add(ts("Server-error ratio by service",
              (f'sum by (service) (rate(grpc_server_handled_total{{{sel},grpc_code=~"Internal|Unavailable|DeadlineExceeded|Unknown|DataLoss"}}[$__rate_interval])) '
               f'/ clamp_min(sum by (service) (rate(grpc_server_handled_total{{{sel}}}[$__rate_interval])), 1e-9)', "{{service}}"),
@@ -286,7 +286,7 @@ def services():
              (f'histogram_quantile(0.95, sum by (service, le) (rate(grpc_server_handling_seconds_bucket{{{NS},service=~"$service",{NOHEALTH}}}[$__rate_interval])))', "{{service}}"),
              unit="s", legend_table=True), 12, 9)
     b.add(ts("Responses by gRPC code", (f'sum by (grpc_code) (rate(grpc_server_handled_total{{{sel}}}[$__rate_interval]))', "{{grpc_code}}"),
-             unit="reqps", stack=True), 12, 9)
+             unit="reqps"), 12, 9)
     b.add(table("Methods (last 5 minutes)", [
         (f'sum by (service, grpc_method) (rate(grpc_server_handled_total{{{sel}}}[5m]))', ""),
         (f'histogram_quantile(0.95, sum by (service, grpc_method, le) (rate(grpc_server_handling_seconds_bucket{{{NS},service=~"$service",{NOHEALTH}}}[5m])))', ""),
