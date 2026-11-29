@@ -212,14 +212,16 @@ monitoring:
 podDisruptionBudgets:
   enabled: true
 
-# Namespace guard rails (capacity plan): totals the namespace may request.
+# Namespace guard rails (capacity plan, deploy/README.md): what the namespace
+# may request. Sized for every HPA at maxReplicas (~2.3 Gi requests) plus the
+# 14 migration Jobs Argo CD runs on each sync (~0.45 Gi), with ~30 % spare.
 resourceQuota:
   enabled: true
   hard:
-    requests.cpu: "3"
-    requests.memory: 3Gi
-    limits.memory: 10Gi
-    pods: "60"
+    requests.cpu: "4"
+    requests.memory: 4Gi
+    limits.memory: 12Gi
+    pods: "80"
     persistentvolumeclaims: "4"
 limitRange:
   enabled: true
