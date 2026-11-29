@@ -368,8 +368,9 @@ def infrastructure():
     b.add(ts("Pods per node", ('count by (node) (kube_pod_info{node=~"$node"})', "{{node}}"), minimum=0), 8, 8)
     b.add(ts("Network received by node", ('sum by (node) (rate(node_network_receive_bytes_total{device!~"lo|veth.*"}[$__rate_interval])' + on_node + ')', "{{node}}"),
              unit="Bps"), 8, 8)
-    b.add(ts("Root filesystem used", ('max by (node) ((1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})' + on_node + ')', "{{node}}"),
-             unit="percentunit", minimum=0), 8, 8)
+    b.add(ts("Disk used (/var: images and volumes)", ('max by (node) ((1 - node_filesystem_avail_bytes{mountpoint="/var"} / node_filesystem_size_bytes{mountpoint="/var"})' + on_node + ')', "{{node}}"),
+             unit="percentunit", minimum=0,
+             desc="A kind node's / is an overlay node-exporter skips; /var is the real disk."), 8, 8)
     b.add(bargauge("Memory by namespace", 'sum by (namespace) (container_memory_working_set_bytes{container!="",container!="POD"})',
                    "{{namespace}}", unit="bytes"), 12, 8)
     b.add(bargauge("CPU by namespace (cores)", 'sum by (namespace) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m]))',

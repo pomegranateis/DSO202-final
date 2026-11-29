@@ -2119,8 +2119,8 @@
   },
   {
    "type": "timeseries",
-   "title": "Root filesystem used",
-   "description": "",
+   "title": "Disk used (/var: images and volumes)",
+   "description": "A kind node's / is an overlay node-exporter skips; /var is the real disk.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -2132,7 +2132,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "max by (node) ((1 - node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}) * on (pod) group_left (node) max by (pod, node) (kube_pod_info{pod=~\".*node-exporter.*\",node=~\"$node\"}))",
+     "expr": "max by (node) ((1 - node_filesystem_avail_bytes{mountpoint=\"/var\"} / node_filesystem_size_bytes{mountpoint=\"/var\"}) * on (pod) group_left (node) max by (pod, node) (kube_pod_info{pod=~\".*node-exporter.*\",node=~\"$node\"}))",
      "legendFormat": "{{node}}",
      "range": true
     }
