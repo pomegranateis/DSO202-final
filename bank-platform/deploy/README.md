@@ -90,6 +90,10 @@ To rebuild and push images yourself (needs `docker login`): `REGISTRY=docker.io/
 4. Drift is reverted: `selfHeal` puts back anything changed by hand with `kubectl`, and `prune` deletes
    what was removed from Git. Rollback is `git revert`.
 
+Sync hooks run on every sync of the bank app, so any commit under `deploy/helm/cbmp-bank` (even a dashboard
+edit) re-runs the 14 migration Jobs. They are idempotent and finish in seconds, but 14 parallel
+`AutoMigrate` runs do show up as "SLOW SQL" log lines while the cluster is under load.
+
 Configuration changes (replica limits, alert thresholds, dashboards) follow the same path: edit the values
 file or `scripts/gen-dashboards.py`, commit, push.
 
