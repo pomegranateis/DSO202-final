@@ -11,6 +11,7 @@ configs:
     # first clone of the repository takes here.
     controller.repo.server.timeout.seconds: 300
     server.repo.server.timeout.seconds: 300
+    reposerver.git.request.timeout: 60s
   # The GitOps repository. Shallow clones fetch only the commit being deployed
   # instead of the whole history.
   repositories:
@@ -60,8 +61,6 @@ repoServer:
     # git / helm commands may run this long (default 90 s).
     - name: ARGOCD_EXEC_TIMEOUT
       value: 5m
-    - name: ARGOCD_GIT_REQUEST_TIMEOUT
-      value: 60s
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }
