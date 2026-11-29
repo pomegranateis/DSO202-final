@@ -398,11 +398,12 @@ def logs_traces():
     b = Board("cbmp-logs-traces", "CBMP Bank / 5. Logs & traces",
               "Loki logs and Tempo traces from OpenTelemetry. Click a trace ID in a log line to open the trace.",
               ["logs", "traces", "loki", "tempo"], [var_namespace(), var_service(), var_search()])
-    stream = '{namespace="$namespace", service=~"$service"}'
+    # service!="" drops streams that are not bank services (e.g. load-test pods).
+    stream = '{namespace="$namespace", service=~"$service", service!=""}'
     b.row("Logs (Loki)")
     b.add(ts("Log lines per minute by service", (f'sum by (service) (count_over_time({stream} [1m]))', "{{service}}"),
              ds=LOKI, stack=True, bars=True), 12, 8)
-    b.add(ts("Warnings and errors per minute", (f'sum by (service, level) (count_over_time({{namespace="$namespace", service=~"$service", level=~"WARN|ERROR"}} [1m]))', "{{service}} {{level}}"),
+    b.add(ts("Warnings and errors per minute", (f'sum by (service, level) (count_over_time({{namespace="$namespace", service=~"$service", service!="", level=~"WARN|ERROR"}} [1m]))', "{{service}} {{level}}"),
              ds=LOKI, stack=True, bars=True), 12, 8)
     b.add({"type": "logs", "title": "Service logs (filter with 'Log contains')", "datasource": LOKI,
            "targets": [{"refId": "A", "datasource": LOKI, "queryType": "range",

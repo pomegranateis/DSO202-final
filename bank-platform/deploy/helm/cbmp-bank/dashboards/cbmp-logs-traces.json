@@ -96,7 +96,7 @@
       "type": "loki",
       "uid": "loki"
      },
-     "expr": "sum by (service) (count_over_time({namespace=\"$namespace\", service=~\"$service\"} [1m]))",
+     "expr": "sum by (service) (count_over_time({namespace=\"$namespace\", service=~\"$service\", service!=\"\"} [1m]))",
      "legendFormat": "{{service}}",
      "queryType": "range"
     }
@@ -513,7 +513,7 @@
       "type": "loki",
       "uid": "loki"
      },
-     "expr": "sum by (service, level) (count_over_time({namespace=\"$namespace\", service=~\"$service\", level=~\"WARN|ERROR\"} [1m]))",
+     "expr": "sum by (service, level) (count_over_time({namespace=\"$namespace\", service=~\"$service\", service!=\"\", level=~\"WARN|ERROR\"} [1m]))",
      "legendFormat": "{{service}} {{level}}",
      "queryType": "range"
     }
@@ -930,7 +930,7 @@
       "uid": "loki"
      },
      "queryType": "range",
-     "expr": "{namespace=\"$namespace\", service=~\"$service\"} |= \"$search\""
+     "expr": "{namespace=\"$namespace\", service=~\"$service\", service!=\"\"} |= \"$search\""
     }
    ],
    "options": {
