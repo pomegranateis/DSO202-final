@@ -164,10 +164,15 @@ Under the autoscaling test (60 req/s; gateway scaled to 6, auth-service to 4), f
 | Namespace | Pods | CPU | Memory |
 |---|---|---|---|
 | cbmp-bank (16 services, Postgres, etcd, Mailpit) | 34 | 0.24 cores | 1.1 GiB |
-| monitoring (Prometheus, Grafana, Alertmanager, Loki, Tempo, Alloy, OTel, adapter, exporters) | 13 | 0.20 cores | 1.9 GiB |
+| monitoring (Prometheus, Grafana, Alertmanager, Loki, Tempo, Alloy, OTel, adapter, exporters) | 13 | 0.20 cores | 1.9 GiB → 2.7 GiB* |
 | argocd | 5 | 0.23 cores | 0.46 GiB |
 | kube-system + ingress | 14 | 0.27 cores | 1.5 GiB |
-| **Cluster total** (3 node containers) | 66 | ~1.7 cores | **~6.2 GiB** |
+| **Cluster total** (3 node containers) | 66 | ~1.7 cores | **~6.2 → 6.7 GiB*** |
+
+\* After the load tests Grafana (384 Mi) and Tempo (512 Mi) hit their memory limits: Grafana's garbage
+collector burned ~4 cores, Tempo was OOM-killed replaying its write-ahead log. Both now have 1 Gi limits
+with `GOMEMLIMIT`; they settle at ~530 Mi and ~820 Mi. The collector also drops Kubernetes probe spans,
+which were most of the trace volume. Idle, the bank namespace uses ~0.8 GiB (25 pods).
 
 The heaviest bank pods are Postgres (230 MiB, 14 databases) and auth-service under load (~80 MiB each,
 Argon2id hashing); an idle Go service uses 15–35 MiB.
@@ -192,7 +197,7 @@ Argon2id hashing); an idle Go service uses 15–35 MiB.
 - Postgres `max_connections` is 300. Each domain-service pod opens at most 5 (`DB_MAX_OPEN_CONNS`), so the
   27 pods at full scale use at most 135 (45 %), plus up to 70 briefly while the 14 migration Jobs run. The
   connections alert fires at 80 %.
-- Host: keep about 6 GiB of RAM free for the cluster. Prometheus keeps 2 days (≤ 4 GB); Loki 3 days, Tempo
+- Host: keep about 7 GiB of RAM free for the cluster. Prometheus keeps 2 days (≤ 4 GB); Loki 3 days, Tempo
   24 hours; volumes: Postgres 2 Gi, Loki 5 Gi, Tempo 5 Gi, etcd 1 Gi.
 - Kubernetes Services balance *connections*, not requests. Clients that hold keep-alive connections (like
   the load generator with keep-alive on) keep talking to the pods they first reached, so pods added by an HPA
