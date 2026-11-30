@@ -1,8 +1,0 @@
-$ uname -srm; docker version --format "Docker server {{.Server.Version}} ({{.Server.Os}}/{{.Server.Arch}})"; kind version; kubectl version --client; helm version --short
-# captured 2026-11-30 00:23 +06
-Linux 6.8.0-76060800daily20240311-generic x86_64
-Docker server 28.0.1 (linux/amd64)
-kind v0.32.0 go1.26.3 linux/amd64
-Client Version: v1.36.0
-Kustomize Version: v5.8.1
-v4.3.0+gbec5b06
