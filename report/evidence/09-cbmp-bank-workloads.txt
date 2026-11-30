@@ -1,0 +1,116 @@
+$ kubectl -n cbmp-bank get deploy,sts,svc,ingress,pdb,hpa,cronjob,resourcequota,limitrange; echo; kubectl -n cbmp-bank get pods -o wide
+# captured 2026-11-30 01:26 +06
+NAME                                   READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/account-service        2/2     2            2           2m29s
+deployment.apps/api-gateway            2/2     2            2           2m29s
+deployment.apps/audit-service          1/1     1            1           2m29s
+deployment.apps/auth-service           2/2     2            2           2m29s
+deployment.apps/card-service           1/1     1            1           2m29s
+deployment.apps/customer-service       1/1     1            1           2m29s
+deployment.apps/fraud-service          1/1     1            1           2m29s
+deployment.apps/kyc-service            1/1     1            1           2m29s
+deployment.apps/ledger-service         2/2     2            2           2m29s
+deployment.apps/loan-service           1/1     1            1           2m29s
+deployment.apps/mailpit                1/1     1            1           3m47s
+deployment.apps/notification-service   1/1     1            1           2m29s
+deployment.apps/payment-service        1/1     1            1           2m29s
+deployment.apps/statement-service      1/1     1            1           2m29s
+deployment.apps/transaction-service    1/1     1            1           2m29s
+deployment.apps/transfer-service       2/2     2            2           2m29s
+deployment.apps/web-portal             2/2     2            2           2m29s
+
+NAME                        READY   AGE
+statefulset.apps/etcd       1/1     3m47s
+statefulset.apps/postgres   1/1     3m47s
+
+NAME                           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)              AGE
+service/account-service        ClusterIP   10.96.235.117   <none>        50051/TCP,9090/TCP   3m47s
+service/api-gateway            ClusterIP   10.96.54.253    <none>        8080/TCP,9090/TCP    3m47s
+service/audit-service          ClusterIP   10.96.42.251    <none>        50051/TCP,9090/TCP   3m47s
+service/auth-service           ClusterIP   10.96.179.155   <none>        50051/TCP,9090/TCP   3m47s
+service/card-service           ClusterIP   10.96.12.28     <none>        50051/TCP,9090/TCP   3m47s
+service/customer-service       ClusterIP   10.96.150.180   <none>        50051/TCP,9090/TCP   3m47s
+service/etcd                   ClusterIP   10.96.125.74    <none>        2379/TCP             3m47s
+service/fraud-service          ClusterIP   10.96.205.159   <none>        50051/TCP,9090/TCP   3m47s
+service/kyc-service            ClusterIP   10.96.179.116   <none>        50051/TCP,9090/TCP   3m47s
+service/ledger-service         ClusterIP   10.96.122.137   <none>        50051/TCP,9090/TCP   3m47s
+service/loan-service           ClusterIP   10.96.235.45    <none>        50051/TCP,9090/TCP   3m47s
+service/mailpit                ClusterIP   10.96.81.156    <none>        1025/TCP,8025/TCP    3m47s
+service/notification-service   ClusterIP   10.96.29.150    <none>        50051/TCP,9090/TCP   3m47s
+service/payment-service        ClusterIP   10.96.254.19    <none>        50051/TCP,9090/TCP   3m47s
+service/postgres               ClusterIP   10.96.158.160   <none>        5432/TCP,9187/TCP    3m47s
+service/postgres-headless      ClusterIP   None            <none>        5432/TCP             3m47s
+service/statement-service      ClusterIP   10.96.4.142     <none>        50051/TCP,9090/TCP   3m47s
+service/transaction-service    ClusterIP   10.96.205.14    <none>        50051/TCP,9090/TCP   3m47s
+service/transfer-service       ClusterIP   10.96.249.235   <none>        50051/TCP,9090/TCP   3m47s
+service/web-portal             ClusterIP   10.96.219.89    <none>        3000/TCP             3m47s
+
+NAME                                    CLASS     HOSTS               ADDRESS     PORTS   AGE
+ingress.networking.k8s.io/api-gateway   traefik   api.localtest.me    127.0.0.1   80      3m47s
+ingress.networking.k8s.io/mailpit       traefik   mail.localtest.me   127.0.0.1   80      3m47s
+ingress.networking.k8s.io/web-portal    traefik   bank.localtest.me   127.0.0.1   80      3m47s
+
+NAME                                          MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/account-service    1               N/A               1                     3m47s
+poddisruptionbudget.policy/api-gateway        1               N/A               1                     3m47s
+poddisruptionbudget.policy/auth-service       1               N/A               1                     3m47s
+poddisruptionbudget.policy/ledger-service     1               N/A               1                     3m47s
+poddisruptionbudget.policy/transfer-service   1               N/A               1                     3m47s
+poddisruptionbudget.policy/web-portal         1               N/A               1                     3m47s
+
+NAME                                                   REFERENCE                     TARGETS                MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/account-service    Deployment/account-service    394m/5, cpu: 30%/70%   2         4         2          3m47s
+horizontalpodautoscaler.autoscaling/api-gateway        Deployment/api-gateway        0/10, cpu: 10%/70%     2         6         2          3m47s
+horizontalpodautoscaler.autoscaling/auth-service       Deployment/auth-service       436m/5, cpu: 76%/70%   2         4         2          3m47s
+horizontalpodautoscaler.autoscaling/ledger-service     Deployment/ledger-service     274m/5, cpu: 12%/70%   2         4         2          3m47s
+horizontalpodautoscaler.autoscaling/transfer-service   Deployment/transfer-service   55m/3, cpu: 28%/70%    2         5         2          3m47s
+
+NAME                                  SCHEDULE    TIMEZONE       SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/statement-run-monthly   0 2 1 * *   Asia/Thimphu   False     0        <none>          3m47s
+
+NAME                            REQUEST                                                                                       LIMIT                        AGE
+resourcequota/cbmp-bank-quota   persistentvolumeclaims: 2/4, pods: 25/60, requests.cpu: 795m/3, requests.memory: 1632Mi/3Gi   limits.memory: 4544Mi/10Gi   3m47s
+
+NAME                          CREATED AT
+limitrange/cbmp-bank-limits   2026-11-29T19:22:46Z
+
+NAME                                    READY   STATUS      RESTARTS   AGE     IP            NODE            NOMINATED NODE   READINESS GATES
+account-service-6494cbb55b-q2mk2        1/1     Running     0          2m30s   10.244.1.38   worker-node-1   <none>           <none>
+account-service-6494cbb55b-vgkdj        1/1     Running     0          2m18s   10.244.2.33   worker-node-2   <none>           <none>
+account-service-migrate-zxmzw           0/1     Completed   0          2m38s   10.244.2.19   worker-node-2   <none>           <none>
+api-gateway-7cbdd5694c-lt2th            1/1     Running     0          2m18s   10.244.2.31   worker-node-2   <none>           <none>
+api-gateway-7cbdd5694c-r292g            1/1     Running     0          2m30s   10.244.1.36   worker-node-1   <none>           <none>
+audit-service-685868b8b-nb8h7           1/1     Running     0          2m30s   10.244.2.25   worker-node-2   <none>           <none>
+audit-service-migrate-7xzqg             0/1     Completed   0          2m38s   10.244.2.21   worker-node-2   <none>           <none>
+auth-service-5d54c55cc7-kt986           1/1     Running     0          2m18s   10.244.1.46   worker-node-1   <none>           <none>
+auth-service-5d54c55cc7-zzzk7           1/1     Running     0          2m29s   10.244.2.28   worker-node-2   <none>           <none>
+auth-service-migrate-glwpk              0/1     Completed   0          2m38s   10.244.1.29   worker-node-1   <none>           <none>
+card-service-6f94cb7c59-8c5xr           1/1     Running     0          2m29s   10.244.2.29   worker-node-2   <none>           <none>
+card-service-migrate-lftd6              0/1     Completed   0          2m38s   10.244.1.33   worker-node-1   <none>           <none>
+customer-service-c47585649-8dqr8        1/1     Running     0          2m30s   10.244.1.40   worker-node-1   <none>           <none>
+customer-service-migrate-4w878          0/1     Completed   0          2m38s   10.244.2.22   worker-node-2   <none>           <none>
+etcd-0                                  1/1     Running     0          3m48s   10.244.1.25   worker-node-1   <none>           <none>
+fraud-service-5fd9fddb5b-qhzb5          1/1     Running     0          2m29s   10.244.1.44   worker-node-1   <none>           <none>
+fraud-service-migrate-rlfzn             0/1     Completed   0          2m38s   10.244.2.20   worker-node-2   <none>           <none>
+kyc-service-77d9c77fc6-w2lmz            1/1     Running     0          2m29s   10.244.1.43   worker-node-1   <none>           <none>
+kyc-service-migrate-v5dp6               0/1     Completed   0          2m38s   10.244.1.30   worker-node-1   <none>           <none>
+ledger-service-bc9c77c47-8626x          1/1     Running     0          2m30s   10.244.2.24   worker-node-2   <none>           <none>
+ledger-service-bc9c77c47-zhfr9          1/1     Running     0          2m18s   10.244.1.47   worker-node-1   <none>           <none>
+ledger-service-migrate-vs4bb            0/1     Completed   0          2m38s   10.244.2.18   worker-node-2   <none>           <none>
+loan-service-6967bcb88d-h4gbc           1/1     Running     0          2m29s   10.244.1.45   worker-node-1   <none>           <none>
+loan-service-migrate-fld7v              0/1     Completed   0          2m38s   10.244.2.23   worker-node-2   <none>           <none>
+mailpit-8bfd6665d-z7rmc                 1/1     Running     0          3m48s   10.244.1.22   worker-node-1   <none>           <none>
+notification-service-69f8cc55d4-5ksxl   1/1     Running     0          2m30s   10.244.1.37   worker-node-1   <none>           <none>
+notification-service-migrate-sfxqv      0/1     Completed   0          2m38s   10.244.2.17   worker-node-2   <none>           <none>
+payment-service-6c4f69ddd-qcl7p         1/1     Running     0          2m30s   10.244.2.27   worker-node-2   <none>           <none>
+payment-service-migrate-5qlq8           0/1     Completed   0          2m38s   10.244.1.31   worker-node-1   <none>           <none>
+postgres-0                              2/2     Running     0          3m48s   10.244.1.26   worker-node-1   <none>           <none>
+statement-service-c66dd476b-sxs9s       1/1     Running     0          2m30s   10.244.1.42   worker-node-1   <none>           <none>
+statement-service-migrate-dcl85         0/1     Completed   0          2m38s   10.244.1.35   worker-node-1   <none>           <none>
+transaction-service-d558c7855-sxkxz     1/1     Running     0          2m29s   10.244.2.30   worker-node-2   <none>           <none>
+transaction-service-migrate-4rvc5       0/1     Completed   0          2m38s   10.244.1.32   worker-node-1   <none>           <none>
+transfer-service-65f5884f49-2nsfm       1/1     Running     0          2m18s   10.244.2.32   worker-node-2   <none>           <none>
+transfer-service-65f5884f49-5w888       1/1     Running     0          2m30s   10.244.1.41   worker-node-1   <none>           <none>
+transfer-service-migrate-v9r4s          0/1     Completed   0          2m38s   10.244.1.34   worker-node-1   <none>           <none>
+web-portal-576c9699db-lbfm2             1/1     Running     0          2m30s   10.244.2.26   worker-node-2   <none>           <none>
+web-portal-576c9699db-qjdz2             1/1     Running     0          2m30s   10.244.1.39   worker-node-1   <none>           <none>

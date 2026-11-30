@@ -1,0 +1,24 @@
+$ kubectl get --raw /apis/custom.metrics.k8s.io/v1beta1 | jq "[.resources[].name]"; echo; kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/cbmp-bank/pods/*/bank_gateway_requests_per_second" | jq -c ".items[] | {pod: .describedObject.name, metric: .metric.name, value}"; echo; kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/cbmp-bank/pods/*/grpc_server_requests_per_second" | jq -c ".items[] | {pod: .describedObject.name, value}" | head -12
+# captured 2026-11-30 01:54 +06
+[
+  "pods/bank_gateway_requests_per_second",
+  "namespaces/bank_gateway_requests_per_second",
+  "namespaces/grpc_server_requests_per_second",
+  "pods/grpc_server_requests_per_second"
+]
+
+{"pod":"api-gateway-7cbdd5694c-jlc29","metric":null,"value":"0"}
+{"pod":"api-gateway-7cbdd5694c-r292g","metric":null,"value":"0"}
+
+{"pod":"account-service-6494cbb55b-j8gtp","value":"0"}
+{"pod":"account-service-6494cbb55b-vgkdj","value":"0"}
+{"pod":"audit-service-685868b8b-nb8h7","value":"0"}
+{"pod":"auth-service-5d54c55cc7-kt986","value":"0"}
+{"pod":"auth-service-5d54c55cc7-zzzk7","value":"0"}
+{"pod":"card-service-6f94cb7c59-8c5xr","value":"0"}
+{"pod":"customer-service-c47585649-dqjct","value":"0"}
+{"pod":"fraud-service-5fd9fddb5b-qhzb5","value":"0"}
+{"pod":"kyc-service-77d9c77fc6-w2lmz","value":"0"}
+{"pod":"ledger-service-bc9c77c47-thzns","value":"0"}
+{"pod":"ledger-service-bc9c77c47-zhfr9","value":"0"}
+{"pod":"loan-service-6967bcb88d-h4gbc","value":"0"}

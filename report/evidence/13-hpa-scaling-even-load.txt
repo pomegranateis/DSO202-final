@@ -1,0 +1,212 @@
+$ kubectl -n cbmp-bank apply -f deploy/loadtest/gateway-load.yaml   # 3 x fortio @ 20 req/s, new connection per request, 6 min
+# HPA state and per-pod gateway load every 20 s, started 2026-11-30 01:39:22 +06
+--- 01:39:22
+account-service   0/5, cpu: 20%/70%              replicas=2
+api-gateway       33m/10, cpu: 4%/70%            replicas=2
+auth-service      0/5, cpu: 22%/70%              replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 20%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0
+--- 01:39:43
+account-service   0/5, cpu: 20%/70%              replicas=2
+api-gateway       2733m/10, cpu: 4%/70%          replicas=2
+auth-service      2588m/5, cpu: 20%/70%          replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 20%/70%              replicas=2
+  gateway req/s per pod: 5.4 7.3
+--- 01:40:03
+account-service   0/5, cpu: 20%/70%              replicas=2
+api-gateway       11099m/10, cpu: 44%/70%        replicas=2
+auth-service      12721m/5, cpu: 48%/70%         replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 20%/70%              replicas=2
+  gateway req/s per pod: 17.6 23.5
+--- 01:40:23
+account-service   0/5, cpu: 18%/70%              replicas=2
+api-gateway       9746m/10, cpu: 54%/70%         replicas=5
+auth-service      20037m/5, cpu: 48%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 18%/70%              replicas=2
+  gateway req/s per pod: 23.2 23.4 5.4
+--- 01:40:43
+account-service   0/5, cpu: 16%/70%              replicas=2
+api-gateway       10752m/10, cpu: 29%/70%        replicas=5
+auth-service      14664m/5, cpu: 44%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 17.2 18.0 5.4 6.6 9.4
+--- 01:41:03
+account-service   0/5, cpu: 18%/70%              replicas=2
+api-gateway       11015m/10, cpu: 28%/70%        replicas=5
+auth-service      14540m/5, cpu: 49%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 10.7 11.8 12.0 13.5 9.4
+--- 01:41:23
+account-service   0/5, cpu: 14%/70%              replicas=2
+api-gateway       9232m/10, cpu: 25%/70%         replicas=6
+auth-service      15116m/5, cpu: 46%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 10.4 10.4 10.6 10.6 11.1 4.8
+--- 01:41:43
+account-service   0/5, cpu: 16%/70%              replicas=2
+api-gateway       9691m/10, cpu: 26%/70%         replicas=6
+auth-service      15221m/5, cpu: 48%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 10.0 10.3 10.4 8.1 9.5 9.9
+--- 01:42:03
+account-service   0/5, cpu: 20%/70%              replicas=2
+api-gateway       10086m/10, cpu: 28%/70%        replicas=6
+auth-service      15005m/5, cpu: 50%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 20%/70%              replicas=2
+  gateway req/s per pod: 10.0 10.1 10.3 10.4 9.3 9.4
+--- 01:42:23
+account-service   0/5, cpu: 18%/70%              replicas=2
+api-gateway       10114m/10, cpu: 25%/70%        replicas=6
+auth-service      15005m/5, cpu: 49%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 10.4 10.7 9.2 9.7 9.8 9.9
+--- 01:42:43
+account-service   0/5, cpu: 16%/70%              replicas=2
+api-gateway       9981m/10, cpu: 26%/70%         replicas=6
+auth-service      14999m/5, cpu: 48%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 10.2 10.2 10.3 10.5 9.3 9.8
+--- 01:43:03
+account-service   0/5, cpu: 18%/70%              replicas=2
+api-gateway       10051m/10, cpu: 31%/70%        replicas=6
+auth-service      15049m/5, cpu: 55%/70%         replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 18%/70%              replicas=2
+  gateway req/s per pod: 10.1 10.2 9.8 9.8 9.8 9.9
+--- 01:43:24
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       9932m/10, cpu: 20%/70%         replicas=6
+auth-service      14943m/5, cpu: 39%/70%         replicas=4
+ledger-service    0/5, cpu: 4%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 10.1 10.2 10.4 9.6 9.7 9.9
+--- 01:43:44
+account-service   0/5, cpu: 14%/70%              replicas=2
+api-gateway       9940m/10, cpu: 19%/70%         replicas=6
+auth-service      14960m/5, cpu: 41%/70%         replicas=4
+ledger-service    0/5, cpu: 6%/70%               replicas=2
+transfer-service  0/3, cpu: 14%/70%              replicas=2
+  gateway req/s per pod: 10.0 10.1 10.3 9.7 9.8 9.9
+--- 01:44:04
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       9958m/10, cpu: 17%/70%         replicas=6
+auth-service      15071m/5, cpu: 43%/70%         replicas=4
+ledger-service    0/5, cpu: 6%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 11.1 9.5 9.5 9.8 9.9 9.9
+--- 01:44:24
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       9969m/10, cpu: 18%/70%         replicas=6
+auth-service      14827m/5, cpu: 33%/70%         replicas=4
+ledger-service    0/5, cpu: 4%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 10.2 10.7 10.7 9.1 9.5 9.7
+--- 01:44:44
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       10103m/10, cpu: 19%/70%        replicas=6
+auth-service      14960m/5, cpu: 35%/70%         replicas=4
+ledger-service    0/5, cpu: 4%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 10.1 10.3 10.3 10.5 8.8 9.6
+--- 01:45:04
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       10025m/10, cpu: 18%/70%        replicas=6
+auth-service      15105m/5, cpu: 35%/70%         replicas=4
+ledger-service    0/5, cpu: 4%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 10.0 10.1 10.3 10.3 10.4 9.1
+--- 01:45:24
+account-service   0/5, cpu: 10%/70%              replicas=2
+api-gateway       9914m/10, cpu: 16%/70%         replicas=6
+auth-service      14932m/5, cpu: 32%/70%         replicas=4
+ledger-service    0/5, cpu: 4%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 10.0 10.0 10.4 9.6 9.7 9.9
+--- 01:45:44
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       8947m/10, cpu: 16%/70%         replicas=6
+auth-service      13394m/5, cpu: 32%/70%         replicas=4
+ledger-service    0/5, cpu: 4%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 6.5 7.4 7.5 7.8 7.9 8.4
+--- 01:46:04
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       2673m/10, cpu: 2%/70%          replicas=6
+auth-service      3583m/5, cpu: 14%/70%          replicas=4
+ledger-service    0/5, cpu: 6%/70%               replicas=2
+transfer-service  0/3, cpu: 12%/70%              replicas=2
+  gateway req/s per pod: 0.8 1.0 1.7 1.8 3.3 4.1
+--- 01:46:24
+account-service   0/5, cpu: 12%/70%              replicas=2
+api-gateway       285m/10, cpu: 4%/70%           replicas=6
+auth-service      172m/5, cpu: 14%/70%           replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 14%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0 0.0 0.0 0.0 0.0
+--- 01:46:44
+account-service   0/5, cpu: 16%/70%              replicas=2
+api-gateway       0/10, cpu: 4%/70%              replicas=6
+auth-service      0/5, cpu: 17%/70%              replicas=4
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 18%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0 0.0 0.0 0.0 0.0
+--- 01:47:05
+account-service   0/5, cpu: 16%/70%              replicas=2
+api-gateway       0/10, cpu: 4%/70%              replicas=3
+auth-service      0/5, cpu: 17%/70%              replicas=3
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 14%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0 0.0 0.0 0.0
+--- 01:47:25
+account-service   0/5, cpu: 18%/70%              replicas=2
+api-gateway       0/10, cpu: 4%/70%              replicas=2
+auth-service      0/5, cpu: 16%/70%              replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 18%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0 0.0
+--- 01:47:45
+account-service   0/5, cpu: 16%/70%              replicas=2
+api-gateway       0/10, cpu: 4%/70%              replicas=2
+auth-service      0/5, cpu: 16%/70%              replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0
+--- 01:48:05
+account-service   0/5, cpu: 20%/70%              replicas=2
+api-gateway       0/10, cpu: 5%/70%              replicas=2
+auth-service      0/5, cpu: 20%/70%              replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 20%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0
+--- 01:48:25
+account-service   0/5, cpu: 20%/70%              replicas=2
+api-gateway       0/10, cpu: 4%/70%              replicas=2
+auth-service      0/5, cpu: 18%/70%              replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 16%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0
+--- 01:48:45
+account-service   0/5, cpu: 20%/70%              replicas=2
+api-gateway       0/10, cpu: 4%/70%              replicas=2
+auth-service      0/5, cpu: 20%/70%              replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 20%/70%              replicas=2
+  gateway req/s per pod: 0.0 0.0
+--- 01:49:05
+account-service   0/5, cpu: 18%/70%              replicas=2
+api-gateway       1199m/10, cpu: 4%/70%          replicas=2
+auth-service      444m/5, cpu: 20%/70%           replicas=2
+ledger-service    0/5, cpu: 8%/70%               replicas=2
+transfer-service  0/3, cpu: 20%/70%              replicas=2
+  gateway req/s per pod: 0.9 1.5

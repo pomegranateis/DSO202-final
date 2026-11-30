@@ -1,0 +1,22 @@
+# GitOps self-heal: a manual change is reverted by Argo CD (selfHeal: true)
+# captured 2026-11-30 01:47 +06
+
+$ kubectl -n cbmp-bank get deploy customer-service mailpit
+NAME               READY   UP-TO-DATE   AVAILABLE   AGE
+customer-service   1/1     1            1           23m
+mailpit            1/1     1            1           25m
+
+$ kubectl -n cbmp-bank scale deploy customer-service --replicas=0      # drift: Git says 1
+deployment.apps/customer-service scaled
+$ kubectl -n cbmp-bank delete service mailpit                          # drift: Git says it exists
+service "mailpit" deleted from cbmp-bank namespace
+
+# Argo CD restored both after 47 s
+$ kubectl -n cbmp-bank get deploy customer-service; kubectl -n cbmp-bank get svc mailpit
+NAME               READY   UP-TO-DATE   AVAILABLE   AGE
+customer-service   0/1     1            0           24m
+NAME      TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE
+mailpit   ClusterIP   10.96.158.173   <none>        1025/TCP,8025/TCP   37s
+
+$ kubectl -n argocd get application cbmp-bank -o jsonpath=...status.operationState
+Running | initiated by automated=true | waiting for completion of hook batch/Job/account-service-migrate and 8 more hooks

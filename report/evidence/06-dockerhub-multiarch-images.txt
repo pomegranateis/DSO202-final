@@ -1,0 +1,18 @@
+$ for s in <16 services>; do docker buildx imagetools inspect docker.io/pomegranatei/cbmp-$s:1.0.0; done
+# captured 2026-11-30 00:31 +06
+pomegranatei/cbmp-api-gateway:1.0.0    linux/amd64 linux/arm64 
+pomegranatei/cbmp-auth-service:1.0.0   linux/amd64 linux/arm64 
+pomegranatei/cbmp-customer-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-kyc-service:1.0.0    linux/amd64 linux/arm64 
+pomegranatei/cbmp-account-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-ledger-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-transaction-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-transfer-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-payment-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-card-service:1.0.0   linux/amd64 linux/arm64 
+pomegranatei/cbmp-loan-service:1.0.0   linux/amd64 linux/arm64 
+pomegranatei/cbmp-fraud-service:1.0.0  linux/amd64 linux/arm64 
+pomegranatei/cbmp-audit-service:1.0.0  linux/amd64 linux/arm64 
+pomegranatei/cbmp-notification-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-statement-service:1.0.0 linux/amd64 linux/arm64 
+pomegranatei/cbmp-web-portal:1.0.0     linux/amd64 linux/arm64 

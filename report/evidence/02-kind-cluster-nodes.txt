@@ -1,0 +1,17 @@
+$ kind get clusters; kubectl get nodes -o wide; echo; kubectl get nodes -L dso202/node-role,dso202/node-index,kubernetes.io/arch; echo; docker ps --filter label=io.x-k8s.kind.cluster=dso202 --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}"
+# captured 2026-11-30 00:23 +06
+dso202
+NAME            STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                                CONTAINER-RUNTIME
+control-plane   Ready    control-plane   6m7s    v1.36.1   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-76060800daily20240311-generic (amd64)   containerd://2.3.1
+worker-node-1   Ready    <none>          5m57s   v1.36.1   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-76060800daily20240311-generic (amd64)   containerd://2.3.1
+worker-node-2   Ready    <none>          5m57s   v1.36.1   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-76060800daily20240311-generic (amd64)   containerd://2.3.1
+
+NAME            STATUS   ROLES           AGE     VERSION   NODE-ROLE   NODE-INDEX   ARCH
+control-plane   Ready    control-plane   6m7s    v1.36.1                            amd64
+worker-node-1   Ready    <none>          5m57s   v1.36.1   worker      1            amd64
+worker-node-2   Ready    <none>          5m57s   v1.36.1   worker      2            amd64
+
+NAMES                  IMAGE                  PORTS
+dso202-control-plane   kindest/node:v1.36.1   127.0.0.1:30080->30080/tcp, 127.0.0.1:42939->6443/tcp, 127.0.0.1:80->30080/tcp, 127.0.0.1:443->30443/tcp
+dso202-worker          kindest/node:v1.36.1   
+dso202-worker2         kindest/node:v1.36.1   

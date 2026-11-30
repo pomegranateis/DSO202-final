@@ -1,0 +1,266 @@
+$ kubectl -n cbmp-bank apply -f deploy/loadtest/gateway-load.yaml   # 3 x fortio @ 20 req/s for 6 min
+# HPA state sampled every 15 s, started 2026-11-30 01:26:57 +06
+--- 01:26:57
+account-service   395m/5, cpu: 20%/70%         replicas=2
+api-gateway       58m/10, cpu: 6%/70%          replicas=2
+auth-service      436m/5, cpu: 24%/70%         replicas=2
+ledger-service    275m/5, cpu: 12%/70%         replicas=2
+transfer-service  55m/3, cpu: 20%/70%          replicas=2
+--- 01:27:12
+account-service   369m/5, cpu: 18%/70%         replicas=2
+api-gateway       41m/10, cpu: 4%/70%          replicas=2
+auth-service      674m/5, cpu: 18%/70%         replicas=2
+ledger-service    275m/5, cpu: 8%/70%          replicas=2
+transfer-service  55m/3, cpu: 18%/70%          replicas=2
+--- 01:27:27
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       7204m/10, cpu: 14%/70%       replicas=2
+auth-service      7165m/5, cpu: 20%/70%        replicas=2
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:27:42
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       17095m/10, cpu: 45%/70%      replicas=2
+auth-service      15790m/5, cpu: 66%/70%       replicas=3
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:27:57
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       12307m/10, cpu: 41%/70%      replicas=4
+auth-service      16275m/5, cpu: 44%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:28:12
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       11999m/10, cpu: 26%/70%      replicas=5
+auth-service      14955m/5, cpu: 37%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 16%/70%            replicas=2
+--- 01:28:27
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       9999m/10, cpu: 19%/70%       replicas=6
+auth-service      14955m/5, cpu: 39%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 16%/70%            replicas=2
+--- 01:28:43
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       9999m/10, cpu: 17%/70%       replicas=6
+auth-service      14955m/5, cpu: 40%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:28:58
+account-service   0/5, cpu: 18%/70%            replicas=2
+api-gateway       9999m/10, cpu: 17%/70%       replicas=6
+auth-service      14994m/5, cpu: 45%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:29:13
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       9999m/10, cpu: 19%/70%       replicas=6
+auth-service      14994m/5, cpu: 46%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:29:28
+account-service   0/5, cpu: 18%/70%            replicas=2
+api-gateway       9988m/10, cpu: 15%/70%       replicas=6
+auth-service      14994m/5, cpu: 42%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:29:43
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       9988m/10, cpu: 14%/70%       replicas=6
+auth-service      14999m/5, cpu: 38%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 16%/70%            replicas=2
+--- 01:29:58
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       9988m/10, cpu: 18%/70%       replicas=6
+auth-service      14999m/5, cpu: 42%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:30:13
+account-service   0/5, cpu: 18%/70%            replicas=2
+api-gateway       9999m/10, cpu: 16%/70%       replicas=6
+auth-service      14999m/5, cpu: 40%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:30:28
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       9999m/10, cpu: 18%/70%       replicas=6
+auth-service      14999m/5, cpu: 46%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:30:43
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       9999m/10, cpu: 17%/70%       replicas=6
+auth-service      14999m/5, cpu: 39%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:30:58
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       9999m/10, cpu: 18%/70%       replicas=6
+auth-service      14999m/5, cpu: 48%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 16%/70%            replicas=2
+--- 01:31:13
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       9999m/10, cpu: 18%/70%       replicas=6
+auth-service      14999m/5, cpu: 44%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:31:28
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       9999m/10, cpu: 14%/70%       replicas=6
+auth-service      14999m/5, cpu: 39%/70%       replicas=4
+ledger-service    0/5, cpu: 10%/70%            replicas=2
+transfer-service  0/3, cpu: 16%/70%            replicas=2
+--- 01:31:43
+account-service   0/5, cpu: 16%/70%            replicas=2
+api-gateway       9999m/10, cpu: 16%/70%       replicas=6
+auth-service      14999m/5, cpu: 35%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2
+--- 01:31:58
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       9999m/10, cpu: 18%/70%       replicas=6
+auth-service      14999m/5, cpu: 46%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:32:13
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       9999m/10, cpu: 20%/70%       replicas=6
+auth-service      14999m/5, cpu: 47%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:32:28
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       9985m/10, cpu: 18%/70%       replicas=6
+auth-service      14999m/5, cpu: 46%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:32:44
+account-service   0/5, cpu: 18%/70%            replicas=2
+api-gateway       9977m/10, cpu: 17%/70%       replicas=6
+auth-service      15038m/5, cpu: 43%/70%       replicas=4
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 16%/70%            replicas=2
+--- 01:32:59
+account-service   497m/5, cpu: 18%/70%         replicas=2
+api-gateway       10022m/10, cpu: 17%/70%      replicas=6
+auth-service      15285m/5, cpu: 62%/70%       replicas=4
+ledger-service    233m/5, cpu: 10%/70%         replicas=2
+transfer-service  22m/3, cpu: 18%/70%          replicas=2
+--- 01:33:14
+account-service   508m/5, cpu: 20%/70%         replicas=2
+api-gateway       9544m/10, cpu: 12%/70%       replicas=6
+auth-service      15035m/5, cpu: 33%/70%       replicas=4
+ledger-service    331m/5, cpu: 12%/70%         replicas=2
+transfer-service  65m/3, cpu: 18%/70%          replicas=2
+--- 01:33:29
+account-service   999m/5, cpu: 20%/70%         replicas=2
+api-gateway       6803m/10, cpu: 13%/70%       replicas=6
+auth-service      11401m/5, cpu: 32%/70%       replicas=4
+ledger-service    452m/5, cpu: 8%/70%          replicas=2
+transfer-service  99m/3, cpu: 20%/70%          replicas=2
+--- 01:33:44
+account-service   517m/5, cpu: 24%/70%         replicas=2
+api-gateway       3493m/10, cpu: 6%/70%        replicas=6
+auth-service      6165m/5, cpu: 40%/70%        replicas=4
+ledger-service    429m/5, cpu: 14%/70%         replicas=2
+transfer-service  109m/3, cpu: 24%/70%         replicas=2
+--- 01:33:59
+account-service   1014m/5, cpu: 24%/70%        replicas=2
+api-gateway       747m/10, cpu: 4%/70%         replicas=6
+auth-service      1681m/5, cpu: 26%/70%        replicas=4
+ledger-service    664m/5, cpu: 12%/70%         replicas=2
+transfer-service  110m/3, cpu: 20%/70%         replicas=2
+--- 01:34:14
+account-service   633m/5, cpu: 20%/70%         replicas=2
+api-gateway       238m/10, cpu: 5%/70%         replicas=6
+auth-service      293m/5, cpu: 35%/70%         replicas=4
+ledger-service    544m/5, cpu: 14%/70%         replicas=2
+transfer-service  99m/3, cpu: 22%/70%          replicas=2
+--- 01:34:29
+account-service   1021m/5, cpu: 22%/70%        replicas=2
+api-gateway       335m/10, cpu: 5%/70%         replicas=5
+auth-service      530m/5, cpu: 38%/70%         replicas=4
+ledger-service    666m/5, cpu: 10%/70%         replicas=2
+transfer-service  133m/3, cpu: 24%/70%         replicas=2
+--- 01:34:44
+account-service   877m/5, cpu: 22%/70%         replicas=2
+api-gateway       401m/10, cpu: 4%/70%         replicas=3
+auth-service      465m/5, cpu: 29%/70%         replicas=4
+ledger-service    344m/5, cpu: 10%/70%         replicas=2
+transfer-service  88m/3, cpu: 18%/70%          replicas=2
+--- 01:34:59
+account-service   910m/5, cpu: 26%/70%         replicas=2
+api-gateway       525m/10, cpu: 7%/70%         replicas=2
+auth-service      665m/5, cpu: 42%/70%         replicas=3
+ledger-service    666m/5, cpu: 10%/70%         replicas=2
+transfer-service  133m/3, cpu: 26%/70%         replicas=2
+--- 01:35:14
+account-service   1128m/5, cpu: 20%/70%        replicas=2
+api-gateway       527m/10, cpu: 5%/70%         replicas=2
+auth-service      599m/5, cpu: 32%/70%         replicas=3
+ledger-service    477m/5, cpu: 10%/70%         replicas=2
+transfer-service  121m/3, cpu: 26%/70%         replicas=2
+--- 01:35:29
+account-service   761m/5, cpu: 42%/70%         replicas=2
+api-gateway       521m/10, cpu: 8%/70%         replicas=2
+auth-service      362m/5, cpu: 42%/70%         replicas=3
+ledger-service    510m/5, cpu: 18%/70%         replicas=2
+transfer-service  177m/3, cpu: 42%/70%         replicas=2
+--- 01:35:44
+account-service   616m/5, cpu: 26%/70%         replicas=2
+api-gateway       299m/10, cpu: 4%/70%         replicas=2
+auth-service      410m/5, cpu: 24%/70%         replicas=2
+ledger-service    188m/5, cpu: 8%/70%          replicas=2
+transfer-service  111m/3, cpu: 28%/70%         replicas=2
+--- 01:35:59
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       155m/10, cpu: 4%/70%         replicas=2
+auth-service      44m/5, cpu: 22%/70%          replicas=2
+ledger-service    44m/5, cpu: 8%/70%           replicas=2
+transfer-service  55m/3, cpu: 20%/70%          replicas=2
+--- 01:36:14
+account-service   0/5, cpu: 24%/70%            replicas=2
+api-gateway       0/10, cpu: 4%/70%            replicas=2
+auth-service      0/5, cpu: 28%/70%            replicas=2
+ledger-service    0/5, cpu: 10%/70%            replicas=2
+transfer-service  0/3, cpu: 24%/70%            replicas=2
+--- 01:36:30
+account-service   0/5, cpu: 24%/70%            replicas=2
+api-gateway       0/10, cpu: 5%/70%            replicas=2
+auth-service      0/5, cpu: 22%/70%            replicas=2
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 24%/70%            replicas=2
+--- 01:36:45
+account-service   0/5, cpu: 24%/70%            replicas=2
+api-gateway       0/10, cpu: 5%/70%            replicas=2
+auth-service      0/5, cpu: 22%/70%            replicas=2
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 22%/70%            replicas=2
+--- 01:37:00
+account-service   0/5, cpu: 20%/70%            replicas=2
+api-gateway       0/10, cpu: 4%/70%            replicas=2
+auth-service      0/5, cpu: 24%/70%            replicas=2
+ledger-service    0/5, cpu: 8%/70%             replicas=2
+transfer-service  0/3, cpu: 22%/70%            replicas=2
+--- 01:37:15
+account-service   8m/5, cpu: 20%/70%           replicas=2
+api-gateway       0/10, cpu: 5%/70%            replicas=2
+auth-service      30m/5, cpu: 28%/70%          replicas=2
+ledger-service    11m/5, cpu: 8%/70%           replicas=2
+transfer-service  0/3, cpu: 20%/70%            replicas=2
+--- 01:37:30
+account-service   8m/5, cpu: 18%/70%           replicas=2
+api-gateway       22m/10, cpu: 5%/70%          replicas=2
+auth-service      41m/5, cpu: 18%/70%          replicas=2
+ledger-service    11m/5, cpu: 8%/70%           replicas=2
+transfer-service  0/3, cpu: 16%/70%            replicas=2
+--- 01:37:45
+account-service   8m/5, cpu: 20%/70%           replicas=2
+api-gateway       44m/10, cpu: 5%/70%          replicas=2
+auth-service      81m/5, cpu: 26%/70%          replicas=2
+ledger-service    33m/5, cpu: 8%/70%           replicas=2
+transfer-service  0/3, cpu: 18%/70%            replicas=2

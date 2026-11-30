@@ -1,0 +1,25 @@
+$ kubectl -n argocd get applications -o custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision; echo; kubectl get pods -A --no-headers | awk "{print \$1}" | sort | uniq -c; echo; kubectl top nodes
+# captured 2026-11-30 01:54 +06
+NAME                    SYNC     HEALTH        REVISION
+alloy                   Synced   Healthy       <none>
+cbmp-bank               Synced   Healthy       66fcdc918e4b76866f598803304928f58f8e8c65
+dso202-root             Synced   Progressing   66fcdc918e4b76866f598803304928f58f8e8c65
+kube-prometheus-stack   Synced   Healthy       <none>
+loki                    Synced   Healthy       <none>
+metrics-server          Synced   Healthy       <none>
+otel-collector          Synced   Healthy       <none>
+prometheus-adapter      Synced   Healthy       <none>
+tempo                   Synced   Progressing   <none>
+traefik                 Synced   Healthy       <none>
+
+      5 argocd
+     40 cbmp-bank
+      1 ingress
+     13 kube-system
+      1 local-path-storage
+     13 monitoring
+
+NAME            CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+control-plane   230m         1%       1585Mi          10%         
+worker-node-1   434m         2%       2425Mi          15%         
+worker-node-2   255m         1%       2551Mi          16%         

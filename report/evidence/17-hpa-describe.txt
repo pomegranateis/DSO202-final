@@ -1,0 +1,61 @@
+$ kubectl -n cbmp-bank get hpa; echo; kubectl -n cbmp-bank describe hpa api-gateway
+# captured 2026-11-30 01:54 +06
+NAME               REFERENCE                     TARGETS             MINPODS   MAXPODS   REPLICAS   AGE
+account-service    Deployment/account-service    0/5, cpu: 16%/70%   2         4         2          32m
+api-gateway        Deployment/api-gateway        0/10, cpu: 4%/70%   2         6         2          32m
+auth-service       Deployment/auth-service       0/5, cpu: 18%/70%   2         4         2          32m
+ledger-service     Deployment/ledger-service     0/5, cpu: 8%/70%    2         4         2          32m
+transfer-service   Deployment/transfer-service   0/3, cpu: 16%/70%   2         5         2          32m
+
+Name:                                                  api-gateway
+Namespace:                                             cbmp-bank
+Labels:                                                app.kubernetes.io/instance=cbmp-bank
+                                                       app.kubernetes.io/managed-by=Helm
+                                                       app.kubernetes.io/name=api-gateway
+                                                       app.kubernetes.io/part-of=cbmp-bank
+                                                       app.kubernetes.io/version=1.0.0
+                                                       helm.sh/chart=cbmp-bank-1.0.0
+Annotations:                                           argocd.argoproj.io/sync-wave: 3
+                                                       argocd.argoproj.io/tracking-id: cbmp-bank:autoscaling/HorizontalPodAutoscaler:cbmp-bank/api-gateway
+CreationTimestamp:                                     Mon, 30 Nov 2026 01:22:46 +0600
+Reference:                                             Deployment/api-gateway
+Metrics:                                               ( current / target )
+  "bank_gateway_requests_per_second" on pods:          0 / 10
+  resource cpu on pods  (as a percentage of request):  4% (2m) / 70%
+Min replicas:                                          2
+Max replicas:                                          6
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Pods  Value: 2  Period: 15 seconds
+  Scale Down:
+    Stabilization Window: 60 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 50  Period: 30 seconds
+Deployment pods:       2 current / 2 desired
+Conditions:
+  Type            Status  Reason            Message
+  ----            ------  ------            -------
+  AbleToScale     True    ReadyForNewScale  recommended size matches current size
+  ScalingActive   True    ValidMetricFound  the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  True    TooFewReplicas    the desired replica count is less than the minimum replica count
+Events:
+  Type     Reason                        Age                  From                       Message
+  ----     ------                        ----                 ----                       -------
+  Warning  FailedGetScale                30m (x5 over 31m)    horizontal-pod-autoscaler  deployments.apps "api-gateway" not found
+  Normal   SuccessfulRescale             30m                  horizontal-pod-autoscaler  New size: 2; reason: Current number of replicas below Spec.MinReplicas
+  Warning  FailedGetResourceMetric       29m (x3 over 30m)    horizontal-pod-autoscaler  failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+  Warning  FailedComputeMetricsReplicas  29m (x3 over 30m)    horizontal-pod-autoscaler  invalid metrics (2 invalid out of 2), first error is: failed to get pods metric value: unable to get metric bank_gateway_requests_per_second: unable to fetch metrics from custom metrics API: the server could not find the metric bank_gateway_requests_per_second for pods
+  Warning  FailedGetPodsMetric           28m (x8 over 30m)    horizontal-pod-autoscaler  unable to get metric bank_gateway_requests_per_second: unable to fetch metrics from custom metrics API: the server could not find the metric bank_gateway_requests_per_second for pods
+  Warning  FailedComputeMetricsReplicas  28m (x5 over 29m)    horizontal-pod-autoscaler  invalid metrics (1 invalid out of 2), first error is: failed to get pods metric value: unable to get metric bank_gateway_requests_per_second: unable to fetch metrics from custom metrics API: the server could not find the metric bank_gateway_requests_per_second for pods
+  Normal   SuccessfulRescale             27m                  horizontal-pod-autoscaler  New size: 4; reason: pods metric bank_gateway_requests_per_second above target
+  Normal   SuccessfulRescale             20m                  horizontal-pod-autoscaler  New size: 5; reason: All metrics below target
+  Normal   SuccessfulRescale             15m                  horizontal-pod-autoscaler  New size: 3; reason: pods metric bank_gateway_requests_per_second above target
+  Normal   SuccessfulRescale             14m (x2 over 27m)    horizontal-pod-autoscaler  New size: 5; reason: pods metric bank_gateway_requests_per_second above target
+  Normal   SuccessfulRescale             14m (x2 over 26m)    horizontal-pod-autoscaler  New size: 6; reason: pods metric bank_gateway_requests_per_second above target
+  Normal   SuccessfulRescale             8m18s                horizontal-pod-autoscaler  New size: 4; reason: All metrics below target
+  Normal   SuccessfulRescale             8m3s (x2 over 20m)   horizontal-pod-autoscaler  New size: 3; reason: All metrics below target
+  Normal   SuccessfulRescale             7m48s (x2 over 20m)  horizontal-pod-autoscaler  New size: 2; reason: All metrics below target

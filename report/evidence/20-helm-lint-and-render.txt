@@ -1,0 +1,20 @@
+$ cd /home/pomegranateu/DSO202-final/bank-platform && helm lint deploy/helm/cbmp-bank && helm template cbmp-bank deploy/helm/cbmp-bank -n cbmp-bank | grep -E "^kind:" | sort | uniq -c
+# captured 2026-11-30 01:54 +06
+==> Linting deploy/helm/cbmp-bank
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+      5 kind: ConfigMap
+      1 kind: CronJob
+     17 kind: Deployment
+      5 kind: HorizontalPodAutoscaler
+      3 kind: Ingress
+     14 kind: Job
+      1 kind: LimitRange
+      6 kind: PodDisruptionBudget
+      1 kind: PrometheusRule
+      1 kind: ResourceQuota
+     16 kind: Secret
+     20 kind: Service
+      1 kind: ServiceMonitor
+      2 kind: StatefulSet
