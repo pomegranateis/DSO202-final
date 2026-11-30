@@ -14,6 +14,7 @@ spec:
     - https://traefik.github.io/charts
     - https://kubernetes-sigs.github.io/metrics-server/
     - https://grafana.github.io/helm-charts
+    - ghcr.io/grafana/helm-charts
     - https://open-telemetry.github.io/opentelemetry-helm-charts
     - ghcr.io/prometheus-community/charts
   destinations:
@@ -42,4 +43,22 @@ stringData:
   name: prometheus-community
   type: helm
   url: ghcr.io/prometheus-community/charts
+  enableOCI: "true"
+---
+# Grafana's charts (Loki, Tempo, Alloy) as OCI artifacts. The classic
+# grafana.github.io index lists every chart Grafana ever released and is too
+# large to download on a slow link after Argo CD's cache is cleared (reboot).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-grafana-oci
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+stringData:
+  name: grafana
+  type: helm
+  url: ghcr.io/grafana/helm-charts
   enableOCI: "true"

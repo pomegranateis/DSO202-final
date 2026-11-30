@@ -10,7 +10,7 @@ metadata:
 spec:
   project: dso202
   sources:
-    - repoURL: https://grafana.github.io/helm-charts
+    - repoURL: ghcr.io/grafana/helm-charts
       chart: loki
       targetRevision: 7.7.0
       helm:
